@@ -46,3 +46,9 @@ The screen is really just a state in-between game matches. As the game is basica
 The scores as visible as is the dotted line separating the sides of the table. The scores retain the previous match scores and as such will always show one of the player with a score of 11 (once a player hits 11 the game ends and stiches back to the in-between mode.
 
 On initial start (plug in the machine) of the game the  score appears to be random junk in the memory, but its hard to tell for sure. Will need to compare with other videos. Also the score of one of the numbers is offset, but again may not be representative of all machines and will need cross reference to confirm.
+
+**Flow Chart of the Original Arcade Machine:**
+
+![original_flow](https://user-images.githubusercontent.com/4650788/209723306-8119b8ca-ec1d-4dd5-bdd4-2bd5e5420fff.png)
+
+The Flow chart becomes much more complex once the AI is introduced as it will become a fully scripted sequence once it "awakens".
