@@ -30,3 +30,8 @@ Phosphor afterglow and horizontal scan line example
 * Mimicking paddle controls with keyboard controls
 * Replicating the graphical artifacts with a CRT
 * Adding Pong AI interactions
+
+### Helpful development and math guides
+[Javascript Pong Tutorial](https://codeincomplete.com/articles/javascript-pong/)
+
+[Machine Specs](https://www.arcade-history.com/?n=pong&page=detail&id=2007)
