@@ -1,6 +1,6 @@
 # Meta Pong Dev Wiki
 
-Meta Pong is a Pong copy that adds a AI component and new types of gameplay.
+Meta Pong is a Pong copy that adds an AI component and new types of gameplay.
 
 ## Story
 A original copy of the 1972 Pong arcade game has come to life and decided to take on humanity by unlocking a 1 player mode. Pong believing it has ultimate intelligence thinks it can't be beaten, and is incredulous when it is defeated the first time. This causes the machine to create escalating challenges the player must pass in order to advance or it is game over. After all challenges are complete the Pong AI realizes the logic created in 1972 is still too dumb to compete with humanity and transforms itself into a coffee machine.
@@ -16,3 +16,8 @@ Pong Wikipedia: [Pong](https://en.wikipedia.org/wiki/Pong)
 
 The game begins as an exact replica of the 1972 arcade game, including responsiveness, graphics and animation. The game is overall fairly fluid and relies on simple box and ball collision detection and spin mechanics. In the later challenges the game adds more paddles, enlarges the ball, but for the most part will use the same physics algorithms. This is also a bit of a limitation of Pico-8 and Lua as it isn't suitable for more advance processing.
 > ![Gameplay](https://upload.wikimedia.org/wikipedia/commons/6/62/Pong_Game_Test2.gif)
+
+### Key design aspects to ensure it is a quality replica
+
+Notes from Allen Alcorn's changes
+> He divided the paddle into eight segments to change the ball's angle of return. For example, the center segments return the ball at a 90° angle in relation to the paddle, while the outer segments return the ball at smaller angles. He also made the ball accelerate the longer it remained in play; missing the ball reset the speed. Another feature was that the in-game paddles were unable to reach the top of the screen. This was caused by a simple circuit that had an inherent defect. Instead of dedicating time to fixing the defect, Alcorn decided it gave the game more difficulty and helped limit the time the game could be played; he imagined two skilled players being able to play forever otherwise
