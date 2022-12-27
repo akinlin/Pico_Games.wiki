@@ -9,6 +9,8 @@ A original copy of the 1972 Pong arcade game has come to life and decided to tak
 Pong Wikipedia: [Pong](https://en.wikipedia.org/wiki/Pong)
 > ![1972 Pong Arcade Machine](https://upload.wikimedia.org/wikipedia/commons/thumb/3/32/Signed_Pong_Cabinet.jpg/440px-Signed_Pong_Cabinet.jpg)
 
+[Original 1972 Gameplay video](https://www.youtube.com/watch?v=fiShX2pTz9A)
+
 ## Development
 * Platform: Pico-8
 * Language: Lua
