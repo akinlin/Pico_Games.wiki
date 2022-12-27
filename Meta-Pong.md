@@ -21,3 +21,12 @@ The game begins as an exact replica of the 1972 arcade game, including responsiv
 
 Notes from Allen Alcorn's changes
 > He divided the paddle into eight segments to change the ball's angle of return. For example, the center segments return the ball at a 90° angle in relation to the paddle, while the outer segments return the ball at smaller angles. He also made the ball accelerate the longer it remained in play; missing the ball reset the speed. Another feature was that the in-game paddles were unable to reach the top of the screen. This was caused by a simple circuit that had an inherent defect. Instead of dedicating time to fixing the defect, Alcorn decided it gave the game more difficulty and helped limit the time the game could be played; he imagined two skilled players being able to play forever otherwise
+
+Phosphor afterglow and horizontal scan line example
+
+![Screen Artifact Examples](http://www.e-basteln.de/img/pong/upscaler_detail.jpg)
+
+### Challenges adapting Pong to PICO-8
+* Mimicking paddle controls with keyboard controls
+* Replicating the graphical artifacts with a CRT
+* Adding Pong AI interactions
