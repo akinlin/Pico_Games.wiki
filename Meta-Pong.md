@@ -9,7 +9,30 @@ A original copy of the 1972 Pong arcade game has come to life and decided to tak
 Pong Wikipedia: [Pong](https://en.wikipedia.org/wiki/Pong)
 > ![1972 Pong Arcade Machine](https://upload.wikimedia.org/wikipedia/commons/thumb/3/32/Signed_Pong_Cabinet.jpg/440px-Signed_Pong_Cabinet.jpg)
 
+Pong was created by Allan Alcorn for Atari's first video game, the previous two were created under Syzergy company name. The game was originally going to be a training task for future developers to create new video games. It turned out to be a fun and lucrative project so was moved into mass production. Meta Pong will use this backstory as the initial seeds of the AI that awakens to challenge the player after it feels bad the player doesn't have a friend to play the 2 player game.
+
 [Original 1972 Gameplay video](https://www.youtube.com/watch?v=fiShX2pTz9A)
+
+[Details how the algorithm works](https://www.gamesver.com/how-to-win-at-pong-arcade-video-game-tips-tricks-strategies/)
+* Speed increase on the 4th and 12th volley, not every hit
+* Paddles are 7 blocks high
+* Each block has a predetermined angle set to the speed
+* The middle block always hit the ball back at a horizontal line
+* The other six have a set angle based on volley speed (1-3, 4-11, 12+)
+* The serve carries on from the angle it left the screen
+
+[Pong Mechanics Wiki](https://gamemechanics.fandom.com/wiki/Pong)
+* Three moving parts (2 paddles and a ball)
+* Both paddles are controlled by humans
+* The ball will sometimes be served randomly to one player or the other (on game start? Seems to serve to the losing player after a point is scored)
+
+PDF file for Lawn_Tennis (need a link, downloaded on my phone)
+
+ATARI PONG E CIRCUIT ANALYSIS & LAWN TENNIS (pong-story.com)
+* Ball is 4 lines of video signal
+* Sounds are played when the ball is struck with a bat, bounces off walls, or when a point is scored
+* The original game predates microprocessors and is a hard wired set of logic gates and transistors
+* The ball can have 42 distinct velocity vectors or directions and speeds
 
 ## Development
 * Platform: Pico-8
