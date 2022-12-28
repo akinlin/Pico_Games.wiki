@@ -26,9 +26,7 @@ Pong was created by Allan Alcorn for Atari's first video game, the previous two 
 * Both paddles are controlled by humans
 * The ball will sometimes be served randomly to one player or the other (on game start? Seems to serve to the losing player after a point is scored)
 
-PDF file for Lawn_Tennis (need a link, downloaded on my phone)
-
-ATARI PONG E CIRCUIT ANALYSIS & LAWN TENNIS (pong-story.com)
+[1972 Pong Circuit Map PDF ](https://www.pong-story.com/LAWN_TENNIS.pdf)
 * Ball is 4 lines of video signal
 * Sounds are played when the ball is struck with a bat, bounces off walls, or when a point is scored
 * The original game predates microprocessors and is a hard wired set of logic gates and transistors
