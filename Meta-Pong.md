@@ -2,6 +2,8 @@
 
 Meta Pong is a Pong copy that adds an AI component and new types of gameplay.
 
+The idea came from wanting to make an exact replica of the original 1972 Pong arcade machine for the PICO-8 system, but since it is only a two player game adding an AI, for better console experience and debugging, would mean it wouldn't be an exact replica. Maybe the AI was there all along, but hidden, and much more advanced than a simple line segment prediction algorithm. 
+
 ## Story
 A original copy of the 1972 Pong arcade game has come to life and decided to take on humanity by unlocking a 1 player mode. Pong believing it has ultimate intelligence thinks it can't be beaten, and is incredulous when it is defeated the first time. This causes the machine to create escalating challenges the player must pass in order to advance or it is game over. After all challenges are complete the Pong AI realizes the logic created in 1972 is still too dumb to compete with humanity and transforms itself into a coffee machine.
 
