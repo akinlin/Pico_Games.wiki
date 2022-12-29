@@ -55,6 +55,8 @@ Pong Wikipedia: [Pong](https://en.wikipedia.org/wiki/Pong)
 * Sounds are played when the ball is struck with a bat, bounces off walls, or when a point is scored
 * The original game predates microprocessors and is a hard wired set of logic gates and transistors
 * The ball can have 42 distinct velocity vectors or directions and speeds
+* Maximum score is either 11 or 15 depending on where the PCB switch was set
+* The ball is served from the net area, just to the right of the net. Its vertical velocity value is whatever value it had at the time of the miss when it strikes horizontal blanking. In addition, the direction of the horizontal motion is the direction it was at the time of the miss, so that the ball is served to the player who missed it.
 
 ## Development
 * Platform: Pico-8
@@ -76,8 +78,9 @@ Phosphor afterglow and horizontal scan line example
 
 ### Challenges adapting Pong to PICO-8
 * Mimicking paddle controls with keyboard controls
-* Replicating the graphical artifacts with a CRT
+* Replicating the graphical artifacts with a CRT (scanlines, blur)
 * Adding Pong AI interactions
+* Adapting the 525x800 screen size to the 128x128 PICO-8 size lock
 
 ### Helpful development and math guides
 [Javascript Pong Tutorial](https://codeincomplete.com/articles/javascript-pong/)
