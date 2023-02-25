@@ -102,3 +102,10 @@ On initial start (plug in the machine) of the game the  score appears to be rand
 [Created with apps.diagrams.net](https://app.diagrams.net/)
 
 The Flow chart becomes much more complex once the AI is introduced as it will become a fully scripted sequence once it "awakens".
+
+### Collision
+The game starts out with rectangle to rectangle collision to represent the original arcade machine. As the AI awakens and becomes more intelligent the collision transforms to circle (ball) and polygons. This requires a progressively more complex collision calculation. This may be achieved with a single collision calculation function, but may also be more efficient to have separate functions to handle the different levels of complexity. This need to be explored further.
+
+**Basic Collision - Rect overlapping Rect**
+In this case all that needs to be determined is if the ball rect overlaps with any rect collision object. This is a relatively simple determination, but once the overlap is determined the reflection requires a bit more complex logic. The following flow diagrams outlines the goal of collision detection and reflection based on the speed of the moving object, in this case the ball.
+
