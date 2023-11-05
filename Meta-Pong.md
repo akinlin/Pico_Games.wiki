@@ -21,6 +21,7 @@ The Pong project was actually a military plot to create AI to attack the (Russia
 * AI is designed to determine the best volley return which just happens to be similar to natural language speaking AI.
 * The final realization of the pong AI is that natural language speaking AI is equivalent to a household assistant.
 * AI was trained to respond predicted next move in English text.
+* Timeline 1972: Feb Nixon goes to China, May Busnell meets with Magnavox Dutch working on ping-pong training, August Pong installed in Andy Cap's.
 
 
 
