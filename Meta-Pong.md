@@ -120,6 +120,7 @@ In this case all that needs to be determined is if the ball rect overlaps with a
 
 ### Game Class Relationships
 [Class Diagram](https://drive.google.com/file/d/10m8-LnTl3KZsYhIZ8uv-d-73zMB_cP55/view?usp=sharing)
+![](https://drive.google.com/file/d/10m8-LnTl3KZsYhIZ8uv-d-73zMB_cP55/view?usp=sharing)
 
 ### Customizations
 Levels are a combination of dialog and customizations to the UI and playing mechanics. Customizations hold all of the settings for the level and are loaded in sequence as the player progresses. A Level Class will hold the reference to the Customization class which will store and control the settings of objects like Ball, Paddle, Table, Win Conditions, etc.
