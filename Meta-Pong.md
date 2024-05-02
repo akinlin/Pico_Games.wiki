@@ -118,3 +118,7 @@ In this case all that needs to be determined is if the ball rect overlaps with a
 
 ![Basic Collision - Rect overlapping Rect  drawio](https://user-images.githubusercontent.com/4650788/221343752-74339a60-5962-41b4-8af2-0376ba146ebe.png)
 
+### Customizations
+Levels are a combination of dialog and customizations to the UI and playing mechanics. Customizations hold all of the settings for the level and are loaded in sequence as the player progresses. A Level Class will hold the reference to the Customization class which will store and control the settings of objects like Ball, Paddle, Table, Win Conditions, etc.
+
+As the player beats levels and unlocks Customization settings, these can become available to enable/disable from a unlocked settings menu.
