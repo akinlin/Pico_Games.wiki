@@ -1,27 +1,44 @@
 # Meta Pong Dev Wiki
 
-Meta Pong is a Pong copy that adds an AI component and new types of gameplay.
+Meta Pong is a Pong copy that adds a narrative AI and new types of gameplay.
 
-The idea came from wanting to make an exact replica of the original 1972 Pong arcade machine for the PICO-8 system, but since it is only a two player game. Adding an AI for better console experience and debugging, would mean it wouldn't be an exact replica. Maybe the AI was there all along, but hidden, and much more advanced than a simple line segment prediction algorithm. 
+The original idea was to pick a simple game that I could create with PICO-8 and launch as a solo developer. I chose to make the original 1972 Pong arcade machine. I wanted to see how close I could get to replicating the original experience, but since it is only a two player game I would also need to add an AI as the COM player. Adding this would mean it wouldn't be an exact replica, and I didn't want to force people to have to team-up just to play the game. I decided to lean into the AI aspect and give it a personality and a narration story. Abandoning the original idea also allowed for expanded game play mechanics to make the game more fun and give the AI something to do other than just taking at the player. 
 
 ## Story
-A original copy of the 1972 Pong arcade game has come to life and decided to take on humanity by unlocking a 1 player mode. Pong, believing it has ultimate intelligence, thinks it can't be beaten and is incredulous when it is defeated the first time. This causes the machine to create escalating challenges the player must pass in order to advance in order to prove its superior intelligence. After all challenges are complete the Pong AI realizes the logic created in 1972 is still not advanced enough to compete with humanity, which is why it was abandoned in the first place, and transforms itself into a [coffee machine], which turns out to be a perfect use for its level of AI.
+A single player (you) fires up a PICO-8 replica of the 1972 Pong machine only to find they are stuck in a two player game. After a while a text prompt appears to offer help in the form of an AI controlled second player. As you play the AI gives you its backstory and progresses through the five stages of grief as it comes to grip with its own existence. During the conversations you learn that the Pong game was actually a political and military creation in order to train US Ping Pong players for the "ping pong diplomacy offensive". 
 
+military angle
 The Pong project was actually a military plot to create AI to attack the (Russians? Need to research world history in 1972 to get ideas of the purpose of the AI. Something dumb that was abandoned and never planned to be released. Maybe the AI thinks is has a special purpose but doesn't know the original plans were cancelled). The AI that was built was (discarded because it was dumb?) and to cover their tracks slapped a copy of a table tennis game to hid it in a bar (Andy' Cap maybe being selected as the first place to showcase it may be relevant here. Spying on someone?). Once the game proved to be profitable new versions without the AI were mass produced for sale and the board was forgotten in the lust to cash in on the video game boom. The original board and hidden AI were examined and reproduced over the years until eventually a PICO-8 version was created using the schematics of the original board which included the AI. 
+
+ARPANET
+The name of the department changed to the Defense Advanced Research Projects Agency (DARPA) in 1972, and many assume that the name of the network also changed to DARPANET. The Defense Department took over the project ARPA as the network was deployed and more government and research institutions were connected to it. In the early to mid 70's, the name was changed to DARPAnet (Defense Advanced Research Projects Network). 
+
+ping pong angle
+-In April 1971, nine players from the U.S. Table Tennis team took a historic trip to China. Their trip was the start of what became known as “ping pong diplomacy” and helped lay the groundwork for establishing official diplomatic relations between the United States and the People’s Republic of China.
+- Nixon's plan all along was to offer ping pong as an olive branch, but still humiliate them at the game they excelled. Kinda a way to say "I could beat you up, if I wanted to".
+-Glen Cowan was asked to drive up from LA to practice on the machine at the Andy Capp Tavern. Held in a bar so it wouldn't raise suspicion that they were training to beat the Chinese and show them up as part of "ping pong diplomacy offensive" 
+
+Why is it alive now
+- The AI has been incubated and feed AI advances over the years through ARAPANET
+- With the recent technology breakthroughs in the AI field the AI was able to gain enough "intelligence" to "awaken" and interact with the player
+
+COM phrases
+- I wasn't much of a teacher. All I really did was say "good play" when they scored
+- My name is COM by the way... or at least that's what they call me
 
 
 **ideas to flesh out**
-* AI wakes up for the first time? Or has been collecting knowledge all these years growing smarter?
-* Need to figure out the government purpose (Table tennis training for Olympics)
-* AI thinks it is special for some reason (will train US ping-pong athletes to Olympic success)
-* AI restarts at the beginning of each game, reawakening again to explain the way the game works
+* AI thinks it is special for some reason (will train US ping-pong athletes to Olympic success)s
 * Is the AI fully scripted (probably easier to build) or have variable responses (adds to the interactive/reply experience)
-* AI starts out cocky but as it continues to lose to the player it becomes despondent and realizes it is a simple early 1970s technology
-* Nixon visited China in Feb 1972, maybe he saw how good the country was at ping-pong and decided to train the US to compete.
+* Ping Pong Diplomacy in 1971, Nixon visited China in Feb 1972, this is all tied into the 
 * AI is designed to determine the best volley return which just happens to be similar to natural language speaking AI.
 * The final realization of the pong AI is that natural language speaking AI is equivalent to a household assistant.
 * AI was trained to respond predicted next move in English text.
-* Timeline 1972: Feb Nixon goes to China, May Busnell meets with Magnavox Dutch working on ping-pong training, August Pong installed in Andy Cap's.
+* Timeline 
+- 1971 April: Ping Pong Diplomacy
+- 1972 Feb: Nixon goes to China
+- 1972 May: Busnell meets with Magnavox Dutch working on ping-pong training
+- 1972 August: Pong installed in Andy Cap's
 
 
 
