@@ -1,8 +1,8 @@
 Meta Pong is a Pong copy that adds a narrative AI and new types of gameplay.
 
-The original idea was to pick a simple game that I could create with PICO-8 and launch as a solo developer. I chose to make the original 1972 Pong arcade machine. I wanted to see how close I could get to replicating the original experience, but since it is only a two player game I would also need to add an AI as the COM player. Adding this would mean it wouldn't be an exact replica, and I didn't want to force people to have to team-up just to play the game. I decided to lean into the AI aspect and give it a personality and a narration story. Abandoning the original idea also allowed for expanded game play mechanics to make the game more fun and give the AI something to do other than just batting at the player.
+The original idea was to pick a simple game that I could easily create with PICO-8 to get a good understanding of the tools and SDLC for a PICO-8 project. I chose to make the original 1972 Pong arcade machine. I wanted to see how close I could get to replicating the original experience on a technical level. But since it is only a two player game I would also need to add an AI as the COM player. Adding this would mean it wouldn't be an exact replica, and I didn't want to force people to have to team-up just to play the game. I decided to lean into the AI aspect and give it a personality and a narration story. Expanding the original concept introduced new gameplay mechanics, adding depth and giving the AI purposes beyond simply returning the ball.
 
-This wiki is organized into three parts: **Game Design** (the settled design/story/player-experience outline), **Tech Design** (how it gets built — rendering, sound, physics, and translating real Pong hardware into Lua/PICO-8), and **Reference Materials** (historical and hardware source material that feeds the other two sections).
+This wiki is organized into three parts: **Game Design** (the design/story/player-experience outline), **Tech Design** (how it gets built — rendering, sound, physics, and translating real Pong hardware into Lua/PICO-8), and **Reference Materials** (historical and hardware source material that feeds the other two sections).
 
 > **A note on AI use:** The concept, game design, art, sound, and dialogue for Meta Pong are all created by the author. This wiki's documentation and the game's code are developed with AI assistance.
 
@@ -12,7 +12,7 @@ This wiki is organized into three parts: **Game Design** (the settled design/sto
 
 ### Premise
 
-A single player (you) fires up a PICO-8 replica of the 1972 Pong machine only to find they are stuck in a two player game. After a while a text prompt appears offering help in the form of an AI-controlled second player, COM. As you play, COM works through the five stages of grief coming to terms with its own existence — and the tone escalates alongside it: the game starts silly and arcade-goofy and gets more pointed and melancholic as it goes, but never stops being a comedy. It never resolves into straight drama.
+A single player (you) fires up a PICO-8 replica of the 1972 Pong machine only to find they are stuck in a two player game. After a while a text prompt appears offering help in the form of an AI-controlled second player, COM. As you play, COM works through the five stages of grief coming to terms with its own existence — and the tone escalates alongside it: the game starts silly and arcade-goofy and dialog follows the stage of grief, continuing to maintain the comedic aspects through.
 
 The baseline ruleset for the earliest part of the game is an exact replica of the real 1972 machine — see [Reference Materials](#reference-materials) for the sourced hardware behavior (serve rules, scoring, paddle segments, speed-up timing) that the replica is built from.
 
