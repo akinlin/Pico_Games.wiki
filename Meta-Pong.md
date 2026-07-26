@@ -87,6 +87,7 @@ Known challenges:
 - Replicating CRT-era graphical artifacts (scanlines, phosphor blur/afterglow) — see the reference photo in [Reference Materials](#reference-materials)
 - Adapting the original 525×800 signal-based screen to the 128×128 PICO-8 size lock
 - Adding COM's visual/UI presence on top of the replica without breaking the Denial-act illusion
+- Graphics should support real-time changes to customizations based on gameplay events and timers (not just at level load)
 
 Current build progress:
 
