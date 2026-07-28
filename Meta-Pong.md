@@ -269,96 +269,99 @@ Ideas that came up but haven't been decided into the design one way or the other
 
 ## Tech Design
 
-*Scope: rendering/visuals, sound, physics, and translating the real Pong hardware behavior into Lua/PICO-8.*
+*Tech Design describes how the game gets built to match Game Design — rendering/visuals, sound, physics, and translating the real Pong hardware behavior into Lua/PICO-8. Game Design is the source of truth: implementation details here should never originate a design change; if something here implies one, it gets resolved in Game Design first.*
 
-### Platform & repository
+### Overview
 
-- Platform: PICO-8
-- Language: Lua
-- Repository: [[pong.p8](https://github.com/akinlin/Pico_Games/blob/master/pong.p8)](https://github.com/akinlin/Pico_Games/blob/master/pong.p8)
+- **Platform:** PICO-8
+- **Language:** Lua
+- **Repository:** [pong.p8](https://github.com/akinlin/Pico_Games/blob/master/pong.p8)
 
-### Rendering & visuals
+The cart is two small games running side by side, coordinated by a thin state-machine layer:
 
-The game begins as an exact replica of the 1972 arcade game, including responsiveness, graphics and animation, then evolves its visual identity per-act (see Game Design structure table).
+| System | Responsibility | Key objects |
+|---|---|---|
+| Pong engine | Arcade ball/paddle/wall physics, AI difficulty | `pong`, `wall`, `ball`, `AILevels` |
+| Narrative engine | CLI dialogue driving COM's five-act arc | `dialogue`, `section`, `phrase`, `textbox` |
+| Orchestration | Owns the top-level screen, coordinates the two per act | `game_manager`, `level` |
 
-Known challenges:
-- Mimicking paddle controls with keyboard controls
-- Replicating CRT-era graphical artifacts (scanlines, phosphor blur/afterglow) — see the reference photo in [[Reference Materials](https://claude.ai/cowork/local_a7cf0bea-e80a-4bd8-8dd9-7bb0a02685db#reference-materials)](#reference-materials)
-- Adapting the original 525×800 signal-based screen to the 128×128 PICO-8 size lock
-- Adding COM's visual/UI presence on top of the replica without breaking the Denial-act illusion
-- Real-time customization: visuals must support live changes driven by gameplay events and timers, not just per-act static swaps
+### Architecture
 
-Current build progress:
+**Top-level states:**
 
-![Gameplay](https://camo.githubusercontent.com/d04e654268227c6aea638365e6ff944abe04bdb43f2728555b894672e47ccef5/68747470733a2f2f75706c6f61642e77696b696d656469612e6f72672f77696b6970656469612f636f6d6d6f6e732f362f36322f506f6e675f47616d655f54657374322e676966)
-![Screenshot_20221228_011550](https://user-images.githubusercontent.com/4650788/209788733-1b88bb5f-b2fc-409a-86d7-1afae3868ff3.png)
+| State | Entered from | Behavior | Exits to |
+|---|---|---|---|
+| `attract` | boot; return from a completed run | Bouncing-ball attract screen; shows completion badge (custom name) if a checkpoint exists | Any button press → `level` |
+| `level` | `attract` | Runs the current act's `pong` + `dialogue` concurrently | Act win → advance/complete; act loss → reset & loop |
 
-### Physics & collision
+**Resolving a level result:**
 
-The game starts out with rectangle-to-rectangle collision to represent the original arcade machine. As COM awakens and becomes more intelligent (per the five-act structure), the collision transforms to circle (ball) and polygons, requiring progressively more complex collision calculation — either a single collision function or separate functions per complexity level (to be decided during development).
+| Outcome | `level_index` | Result |
+|---|---|---|
+| Win, acts 1–4 (Denial–Depression) | `+1` | Load next act's level; stay in `level` state |
+| Win, act 5 (Acceptance) | — | Name entry → persist completion + name → `attract` |
+| Loss, any act | unchanged | Reset current level (fresh dialogue + pong state), replay same act |
 
-Paddle/angle logic to implement, per Allan Alcorn's original design (see [[Reference Materials](https://claude.ai/cowork/local_a7cf0bea-e80a-4bd8-8dd9-7bb0a02685db#reference-materials)](#reference-materials) for the full sourced algorithm):
-> He divided the paddle into eight segments to change the ball's angle of return — center segments return the ball at 90°, outer segments at smaller angles. The ball accelerates the longer it stays in play; missing it resets the speed. Paddles can't reach the top of the screen, due to an inherited circuit defect Alcorn kept instead of fixing, since it added difficulty and capped how long two skilled players could rally forever.
+On entering `level` from `attract`, `level_index` is set to one past the last **persisted, completed** act (or `1`/Denial with no checkpoint) — returning players resume rather than restarting.
 
-Known bug: corner collision is not detected well ([[issue #5](https://github.com/akinlin/Pico_Games/issues/5)](https://github.com/akinlin/Pico_Games/issues/5)).
+**Per-act configuration** — one Pong engine is parameterized per act rather than forked. Each `level` owns a small Customization config, applied to its `pong` instance on load:
 
-![Basic Collision - Rect overlapping Rect drawio](https://user-images.githubusercontent.com/4650788/221343752-74339a60-5962-41b4-8af2-0376ba146ebe.png)
+| Config axis | Applies to | Example (per Five-Act table) |
+|---|---|---|
+| Ball behavior | `pong` instance | Depression: homing / slow-then-fast serve |
+| Paddle behavior | `pong` instance | Bargaining: player-chosen buffs from pre-match choices |
+| Win condition | `pong` instance | Depression: asymmetric 5 (player) vs. 11 (COM); Bargaining: optional sudden death |
+| Palette / nickname | rendering | Per-act colors + corner nickname text, per Five-Act table |
 
-### Customization system
+**Persistence** — two values survive across sessions via `cartdata()` + `dget()`/`dset()` (~256-byte/64-slot budget):
 
-Each of the five acts (see Game Design structure) is a Level with its own Customization: settings for Ball, Paddle, Table, and Win Conditions, loaded in sequence as the player progresses through the acts. As the player completes acts, their Customization settings can become available to enable/disable from an unlocked settings menu (post-completion replay value).
+| Key | Type | Written | Read |
+|---|---|---|---|
+| `furthest_completed_act` | number (0–4) | on each act win | on `attract` load, sets resume `level_index` |
+| `completion_name` | string | on Acceptance win | on `attract` load, drives the badge display |
 
-Open questions, tracked as issues:
-- Best way to store/load dialogue and customization configs ([[#25](https://github.com/akinlin/Pico_Games/issues/25)](https://github.com/akinlin/Pico_Games/issues/25))
-- Use `game_manager` and `level` to manage the Pong game itself ([[#26](https://github.com/akinlin/Pico_Games/issues/26)](https://github.com/akinlin/Pico_Games/issues/26))
-- Attract-mode name-entry UI (Acceptance win flow) is now a firm requirement, not a nice-to-have — factor into cart-size/token budget planning.
+### The Pong Engine
 
-### Persistence
+| Component | Behavior | Key variables / functions |
+|---|---|---|
+| Walls | Top/bottom bounds and both paddles share one collidable shape | `walls[]` — `x, y, width, height, dir` |
+| Ball | Accelerates continuously while in play, capped at a max speed; resets to baseline speed on a miss | `ball.dx/dy`, `accel`, `MAX_SPEED` |
+| Collision | Single model used throughout all five acts: line-segment intersection between the ball's per-frame movement vector and each wall's near edge, expanded by ball radius; resolves corners as reliably as flat edges. Chosen because it most closely matches the original hardware's rectangle-region collision approach | `ball_intercept()`, `intercept()` |
+| Paddle contact | 8-segment angle table (Alcorn's original design): center segment returns the ball at 90°, outer segments at progressively shallower angles; spin added/removed per the paddle's direction of travel at contact | 8 segments, `apply_spin()`, paddle `dir` |
+| AI difficulty | Discrete tiers, each pairing a reaction delay with an aiming error, indexed by score differential — self-balancing (COM weakens while losing, strengthens while winning) | `AILevels[]`, `player1.level`, `aiReaction`, `aiError` |
+| AI targeting | Predicts the ball's future position rather than tracking it live; re-predicts only on direction change or after enough reaction time elapses; jitters aim by the current tier's error | `predict()`, `predictwall` |
+| Visual identity | Palette swap per act (Five-Act table colors); nickname text in screen corners from Anger onward, populated by the narrative system; fixed 128×128; CRT scanline/phosphor layer for period feel | — |
+| Audio | Baseline sfx: paddle hit, wall bounce, score | — |
 
-Act-checkpoint progress and the player's custom completion-badge name are stored via PICO-8's persistent cart storage (`cartdata()` + `dget()`/`dset()`), within its ~256-byte / 64-numeric-slot budget.
+### The Narrative / Dialogue Engine
 
-### Narrative / dialogue system
+**Data model** — mapped to Game Design's terms:
 
-Conceptually, this is two very simple games running at once: a quick-action Pong game and a text-driven narrative game. See Game Design's [[Dialogue Trigger Catalog](https://claude.ai/cowork/local_a7cf0bea-e80a-4bd8-8dd9-7bb0a02685db#dialogue-trigger-catalog)](#dialogue-trigger-catalog) for the full Stage/Section/Line trigger model.
+| Current term | Game Design term | Scope |
+|---|---|---|
+| `dialogue` | Stage | one per act |
+| `section` | Section | one open/close cycle of the CLI box |
+| `phrase` | Line | one rendered line of output |
 
-Open architecture questions:
-- Are events and timers the same construct here, or two different systems?
-- Finalize the main object list: game manager, level, dialogue, pong ([[#26](https://github.com/akinlin/Pico_Games/issues/26)](https://github.com/akinlin/Pico_Games/issues/26))
-- Need an object diagram with functionality details
-- Need a sequence diagram covering game manager, level, dialogue, and pong objects
+Each act's `dialogue` plugs in its own state machine (`init`/`changestate`/`update`/`states`) rather than forking a base class, so per-act behavior (e.g. Denial's score-checkpoint branching vs. Anger's linear gated sequence) is authored independently against a shared framework.
 
-Related open issues:
-- Add dialog system ([[#21](https://github.com/akinlin/Pico_Games/issues/21)](https://github.com/akinlin/Pico_Games/issues/21))
-- Review the eventing system in `dialogue_system` ([[#22](https://github.com/akinlin/Pico_Games/issues/22)](https://github.com/akinlin/Pico_Games/issues/22))
-- Investigate using P8SCII for the textbox ([[#24](https://github.com/akinlin/Pico_Games/issues/24)](https://github.com/akinlin/Pico_Games/issues/24))
-- Work out the dialogue tree ([[#27](https://github.com/akinlin/Pico_Games/issues/27)](https://github.com/akinlin/Pico_Games/issues/27))
-- POC: test text fitting within a defined space ([[#28](https://github.com/akinlin/Pico_Games/issues/28)](https://github.com/akinlin/Pico_Games/issues/28))
+**Trigger types**, per the Dialogue Trigger Catalog:
 
-### Sound
+| Trigger type | Behavior | Example |
+|---|---|---|
+| Timed | Auto-advances after a duration | Default line-advance (Timed–Short) |
+| Game event | Advances/opens in response to gameplay state | Score checkpoint reached; act transition |
 
-- Start with basic Pong sounds (paddle hit, ball bounce, wall bounce, score)
-- Sounds for dialogue emphasis and pseudo-speaking audio
-- Tracked as [[issue #18](https://github.com/akinlin/Pico_Games/issues/18)](https://github.com/akinlin/Pico_Games/issues/18)
+**Textbox behavior:**
 
-### Game class relationships
-
-[[Class Diagram](https://drive.google.com/file/d/10m8-LnTl3KZsYhIZ8uv-d-73zMB_cP55/view?usp=sharing)](https://drive.google.com/file/d/10m8-LnTl3KZsYhIZ8uv-d-73zMB_cP55/view?usp=sharing)
-
-![Class Diagram](https://camo.githubusercontent.com/621b9466bde3e864d198edfa3bead3028b2b3a3b3060b1172262ec2806a92b00/687474703a2f2f64726976652e676f6f676c652e636f6d2f66696c652f642f31306d382d4c6e546c334b5a735968495a3875762d642d37337a4d425f635035352f766965773f7573703d73686172696e67)
-
-### Naming convention
-
-Not yet settled — tracked as [[issue #23](https://github.com/akinlin/Pico_Games/issues/23)](https://github.com/akinlin/Pico_Games/issues/23).
-
-### Helpful development and math guides
-
-[[Javascript Pong Tutorial](https://codeincomplete.com/articles/javascript-pong/)](https://codeincomplete.com/articles/javascript-pong/)
-
-[[Machine Specs](https://www.arcade-history.com/?n=pong&page=detail&id=2007)](https://www.arcade-history.com/?n=pong&page=detail&id=2007)
-
-### Open issues tracker
-
-Full list, including epics like [[Build a 1972 arcade Pong replica (#17)](https://github.com/akinlin/Pico_Games/issues/17)](https://github.com/akinlin/Pico_Games/issues/17) and [[Finish RigidBody physics (#20)](https://github.com/akinlin/Pico_Games/issues/20)](https://[github.com/akinlin/Pico_Games/issues](https://github.com/akinlin/Pico_Games/issues)/20): [github.com/akinlin/Pico_Games/issues](https://github.com/akinlin/Pico_Games/issues)
+| Property | Definition |
+|---|---|
+| States | `closed → opening → open → closing` |
+| Motion | Slides up from the bottom on open, back down on close |
+| Transparency | Semi-transparent background; gameplay stays visible behind it |
+| Text reveal | Letter-by-letter typewriter effect, blinking cursor |
+| Callback | Notifies owning `level` when each animation completes, so the next section can load |
+| Audio | Short cue per printed character or line |
 
 ---
 
@@ -448,3 +451,9 @@ The start of the original arcade game is just an endless bouncing ball until a c
 > ![1972 Pong Arcade Machine](https://camo.githubusercontent.com/85136327e40499dfefb4c191ad641c5de1133241d1026ee5a3ba25b34e39e844/68747470733a2f2f75706c6f61642e77696b696d656469612e6f72672f77696b6970656469612f636f6d6d6f6e732f332f33322f5369676e65645f506f6e675f436162696e65742e6a70672f34343070782d5369676e65645f506f6e675f436162696e65742e6a7067)
 
 [[Original 1972 Gameplay video](https://www.youtube.com/watch?v=fiShX2pTz9A)](https://www.youtube.com/watch?v=fiShX2pTz9A)
+
+### Development References
+
+- **Class diagram:** [Game Class Relationships](https://drive.google.com/file/d/10m8-LnTl3KZsYhIZ8uv-d-73zMB_cP55/view?usp=sharing) — predates the current object model in places; worth revisiting once the architecture above is built out.
+- **Helpful development and math guides:** [Javascript Pong Tutorial](https://codeincomplete.com/articles/javascript-pong/), [Machine Specs](https://www.arcade-history.com/?n=pong&page=detail&id=2007).
+- **Open issues tracker:** full list, including epics like [Build a 1972 arcade Pong replica (#17)](https://github.com/akinlin/Pico_Games/issues/17) and [Finish RigidBody physics (#20)](https://github.com/akinlin/Pico_Games/issues/20): [github.com/akinlin/Pico_Games/issues](https://github.com/akinlin/Pico_Games/issues)
