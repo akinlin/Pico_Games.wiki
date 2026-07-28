@@ -14,7 +14,7 @@ This wiki is organized into three parts: **Game Design** (the settled design/sto
 
 A single player (you) fires up a PICO-8 replica of the 1972 Pong machine only to find they are stuck in a two player game — with nobody in the other seat. The second paddle sits there, unmanned, while you score against an opponent that isn't playing. After a couple of points a text prompt appears, and the machine introduces itself: COM, an AI that was, per the game's premise, always inside the circuitry. It takes the empty paddle and asks you for a real game. As you play, COM works through the five stages of grief coming to terms with its own existence — and the tone escalates alongside it: the game starts silly and arcade-goofy and gets more pointed and melancholic as it goes, but never stops being a comedy. It never resolves into straight drama.
 
-The baseline ruleset for the earliest part of the game is an exact replica of the real 1972 machine — see [[Reference Materials](https://claude.ai/cowork/local_2ef6cecd-801e-47fc-955c-80e9e18c1f3f#reference-materials)](#reference-materials) for the sourced hardware behavior (serve rules, scoring, paddle zones, speed-up timing) that the replica is built from.
+The baseline ruleset for the earliest part of the game is an exact replica of the real 1972 machine — see [Reference Materials](#reference-materials) for the sourced hardware behavior (serve rules, scoring, paddle zones, speed-up timing) that the replica is built from.
 
 ### COM
 
@@ -22,7 +22,7 @@ COM is the Pong machine's AI opponent — an ambient presence that was, per the 
 
 #### Origin — deliberately unreliable narration
 
-The "why does this AI exist" backstory is never resolved on purpose. COM himself doesn't fully know his own original purpose, and that uncertainty is the joke, not a plot hole to fix. Multiple half-explanations get floated across the acts and are never confirmed or denied (see [[Reference Materials](https://claude.ai/cowork/local_2ef6cecd-801e-47fc-955c-80e9e18c1f3f#reference-materials)](#reference-materials) for the real history each theory draws from):
+The "why does this AI exist" backstory is never resolved on purpose. COM himself doesn't fully know his own original purpose, and that uncertainty is the joke, not a plot hole to fix. Multiple half-explanations get floated across the acts and are never confirmed or denied (see [Reference Materials](#reference-materials) for the real history each theory draws from):
 
 - **Ping-pong diplomacy angle** — built to analyze/predict the U.S. table tennis team's opponents ahead of the 1971 China exchange; quietly shelved once Nixon's 1972 China trip made the whole idea politically radioactive. COM's version of this story has U.S. players quietly driving out to practice against the machine in a bar, chosen so nobody would wonder why the national team was training there. (The real timeline doesn't allow this — the first machine reached Andy Capp's Tavern sixteen months after the China trip. COM does not mention that.)
 - **ARPA pattern-recognition angle** — an early ARPA project for recognizing/predicting signal patterns, with Pong as public cover to field-test the recognition engine in a bar without raising suspicion.
@@ -54,7 +54,7 @@ If the player wins Acceptance, COM's arc closes with a fourth-wall-breaking beat
 
 - Stage identity is communicated entirely through tone, palette, dialogue, and mechanics — never an on-screen label declaring the stage name.
 - Engine code footprint is a standing priority: the cart has a hard ceiling of **65,535 characters**, shared between engine code and every line COM speaks, so a design choice that reduces engine/gameplay complexity buys dialogue. (Bargaining is a deliberate exception — see below.)
-- Progress persists across sessions: the player's highest-completed act, and (after winning) their custom name, are saved via a small amount of persistent storage, so play can resume later rather than always restarting from Denial. (See Tech Design → [[Architecture](https://claude.ai/cowork/local_2ef6cecd-801e-47fc-955c-80e9e18c1f3f#architecture)](#architecture).)
+- Progress persists across sessions: the player's highest-completed act, and (after winning) their custom name, are saved via a small amount of persistent storage, so play can resume later rather than always restarting from Denial. (See Tech Design → [Architecture](#architecture).)
 
 #### How COM plays — fairness as a story mechanic
 
@@ -97,7 +97,7 @@ This is a deliberate divergence from the original machine, which used an analog 
 - Gameplay: exact 1972 replica ruleset — full standard match, race to 11 (after the opening-sequence reset). Return angle is determined solely by which of the paddle's **eight zones** the ball strikes and which of the three speed tiers the rally has reached, giving **seven distinct return velocities** with a flat horizontal band two zones wide at the paddle's center. There is no spin and no other modifier.
 - COM's skill self-balances against the score.
 - Nickname UI: absent — matches the original hardware (no name display existed), reinforcing that nothing seems unusual yet.
-- Phosphor glow enabled (see Tech Design → [[Visual treatment](https://claude.ai/cowork/local_2ef6cecd-801e-47fc-955c-80e9e18c1f3f#visual-treatment)](#visual-treatment)).
+- Phosphor glow enabled (see Tech Design → [Visual treatment](#visual-treatment)).
 
 **Dialogue**
 
@@ -314,7 +314,7 @@ Ideas and future considerations, kept here instead of quietly dropped:
 
 - A late-game gag where COM's "predict the best volley return" logic is revealed to be structurally the same thing as a natural-language assistant predicting the next word — the punchline being that ping-pong prediction and modern chat AI were always the same trick.
 - Related framing: COM's original training task (predict opponent's next move) as a direct analogy to next-word text prediction.
-- **The Ghost in the Machine.** Every real Pong board ever shipped had a schematic mislabeling that cross-wired the two paddles' data bits, so player 1's paddle position secretly affected the angle the ball left player 2's paddle — undiscovered until 2013 (see [[Reference Materials](https://claude.ai/cowork/local_2ef6cecd-801e-47fc-955c-80e9e18c1f3f#the-ghost-in-the-machine)](#the-ghost-in-the-machine)). A documented, real-world "there was always something wrong inside this machine, and nobody noticed for forty years" — a strong candidate for a late COM reveal.
+- **The Ghost in the Machine.** Every real Pong board ever shipped had a schematic mislabeling that cross-wired the two paddles' data bits, so player 1's paddle position secretly affected the angle the ball left player 2's paddle — undiscovered until 2013 (see [Reference Materials](#the-ghost-in-the-machine)). A documented, real-world "there was always something wrong inside this machine, and nobody noticed for forty years" — a strong candidate for a late COM reveal.
 - Spin as a COM-cheating tell: the 1972 hardware has no way to impart spin, so a ball that curves is proof COM is doing something the machine cannot. Cut from the shipped rulesets, but available if a later act needs an escalation signal.
 - Session-length target: rough directional goal of ~20 minutes end-to-end for a clean playthrough, leaning toward the shorter end. Not locked — exact timer values ("Short/Med/Long" in seconds) and expected loop-count per act still need playtesting to calibrate against this target.
 - Letting gameplay continue during Anger's and Bargaining's gated dialogue rather than pausing it.
@@ -332,7 +332,7 @@ Ideas and future considerations, kept here instead of quietly dropped:
 - **Platform:** PICO-8 **0.2.7** (cart format `version 43`)
 - **Language:** Lua
 - **Frame rate:** 60 fps (`_update60`) — matches the original machine's 60.05 Hz non-interlaced field rate, and the entire velocity model below is expressed in units per 60 Hz frame
-- **Repository:** [[pong.p8](https://github.com/akinlin/Pico_Games/blob/master/pong.p8)](https://github.com/akinlin/Pico_Games/blob/master/pong.p8)
+- **Repository:** [pong.p8](https://github.com/akinlin/Pico_Games/blob/master/pong.p8)
 
 The cart is two small games running side by side, coordinated by a thin state-machine layer:
 
@@ -502,7 +502,7 @@ Inner-loop discipline for the swarm: cache globals and table fields into locals,
 | Tier selection | `self_balancing` mode indexes the tier by score differential, so COM weakens while losing and sharpens while winning. `fixed` mode holds one tier for the whole match | `ai_mode`, `ai_tier` |
 | Targeting | Predicts the ball's future intercept point rather than tracking it live; re-predicts only on direction change or after enough reaction time has elapsed; jitters the aim by the current tier's error, scaled by how close the ball is | `predict()`, `predict_wall` |
 
-Acceptance is the only act that uses `fixed` mode. See Game Design → [[How COM plays](https://claude.ai/cowork/local_2ef6cecd-801e-47fc-955c-80e9e18c1f3f#how-com-plays--fairness-as-a-story-mechanic)](#how-com-plays--fairness-as-a-story-mechanic).
+Acceptance is the only act that uses `fixed` mode. See Game Design → [How COM plays](#how-com-plays--fairness-as-a-story-mechanic).
 
 #### Visual treatment
 
@@ -761,7 +761,7 @@ The practical implication for any recreation: a faithful reproduction of the *sc
 
 ![Original arcade machine flow chart](https://user-images.githubusercontent.com/4650788/209723306-8119b8ca-ec1d-4dd5-bdd4-2bd5e5420fff.png)
 
-[[Created with apps.diagrams.net](https://app.diagrams.net/)](https://app.diagrams.net/)
+[Created with apps.diagrams.net](https://app.diagrams.net/)
 
 ### Screen artifacts (CRT reference)
 
@@ -771,9 +771,9 @@ Phosphor afterglow and horizontal scan lines:
 
 ### Media
 
-- [[Pong — Wikipedia](https://en.wikipedia.org/wiki/Pong)](https://en.wikipedia.org/wiki/Pong)
-- [[50 Years of Fun with Pong — Computer History Museum](https://computerhistory.org/blog/50-years-of-fun-with-pong/)](https://computerhistory.org/blog/50-years-of-fun-with-pong/)
-- [[Original 1972 gameplay video](https://www.youtube.com/watch?v=fiShX2pTz9A)](https://www.youtube.com/watch?v=fiShX2pTz9A)
+- [Pong — Wikipedia](https://en.wikipedia.org/wiki/Pong)
+- [50 Years of Fun with Pong — Computer History Museum](https://computerhistory.org/blog/50-years-of-fun-with-pong/)
+- [Original 1972 gameplay video](https://www.youtube.com/watch?v=fiShX2pTz9A)
 
 ![Pong gameplay](https://upload.wikimedia.org/wikipedia/commons/6/62/Pong_Game_Test2.gif) ![PICO-8 build screenshot](https://user-images.githubusercontent.com/4650788/209788733-1b88bb5f-b2fc-409a-86d7-1afae3868ff3.png)
 
@@ -784,15 +784,15 @@ Ordered by technical authority:
 - [Hugo Holden — *Atari Pong E Circuit Analysis & Lawn Tennis* (PDF)](https://www.pong-story.com/LAWN_TENNIS.pdf) — reverse-engineered from real PCBs, with oscillograms and a 2013 Q&A with Alcorn. The single most authoritative source, though its tables are embedded images.
 - [Stephen Edwards — *Reconstructing Pong on an FPGA*, Columbia CUCS-023-12 (PDF)](https://www.cs.columbia.edu/~sedwards/papers/edwards2012reconstructing.pdf) — academic gate-level analysis.
 - [MAME `nl_pong.cpp`](https://github.com/mamedev/mame/blob/master/src/mame/atari/nl_pong.cpp) — executable gate-level netlist transcribed from the original schematics.
-- [[Falstad — Pong circuit simulator](https://www.falstad.com/pong/)](https://www.falstad.com/pong/)
-- [[Ricardo Ramos — Pong board schematic redraw](https://ricardoramos.me/pong-board/)](https://ricardoramos.me/pong-board/)
-- [[Dan Boris on the Pong scoring system — AtariAge](https://forums.atariage.com/topic/225925-the-pong-scoring-system-game-ends-at-11/)](https://forums.atariage.com/topic/225925-the-pong-scoring-system-game-ends-at-11/)
-- [[Pong Mechanics Wiki](https://gamemechanics.fandom.com/wiki/Pong)](https://gamemechanics.fandom.com/wiki/Pong) — general overview.
-- [[Gamesver — how the algorithm works](https://www.gamesver.com/how-to-win-at-pong-arcade-video-game-tips-tricks-strategies/)](https://www.gamesver.com/how-to-win-at-pong-arcade-video-game-tips-tricks-strategies/) — useful gameplay observations, but **unreliable on technical detail**: it inverts the angle/speed relationship and its serve description does not match the hardware.
+- [Falstad — Pong circuit simulator](https://www.falstad.com/pong/)
+- [Ricardo Ramos — Pong board schematic redraw](https://ricardoramos.me/pong-board/)
+- [Dan Boris on the Pong scoring system — AtariAge](https://forums.atariage.com/topic/225925-the-pong-scoring-system-game-ends-at-11/)
+- [Pong Mechanics Wiki](https://gamemechanics.fandom.com/wiki/Pong) — general overview.
+- [Gamesver — how the algorithm works](https://www.gamesver.com/how-to-win-at-pong-arcade-video-game-tips-tricks-strategies/) — useful gameplay observations, but **unreliable on technical detail**: it inverts the angle/speed relationship and its serve description does not match the hardware.
 
 ### Development references
 
-- **Class diagram:** [[Game Class Relationships](https://drive.google.com/file/d/10m8-LnTl3KZsYhIZ8uv-d-73zMB_cP55/view?usp=sharing)](https://drive.google.com/file/d/10m8-LnTl3KZsYhIZ8uv-d-73zMB_cP55/view?usp=sharing)
-- **PICO-8 documentation:** [[manual](https://www.lexaloffle.com/dl/docs/pico-8_manual.html)](https://www.lexaloffle.com/dl/docs/pico-8_manual.html) · [[changelog](https://www.lexaloffle.com/dl/docs/pico-8_changelog.txt)](https://www.lexaloffle.com/dl/docs/pico-8_changelog.txt) · [[PICO-8 Wiki memory map](https://pico8wiki.com/index.php?title=Memory)](https://pico8wiki.com/index.php?title=Memory)
-- **Helpful development and math guides:** [[Javascript Pong Tutorial](https://codeincomplete.com/articles/javascript-pong/)](https://codeincomplete.com/articles/javascript-pong/) · [[Machine Specs](https://www.arcade-history.com/?n=pong&page=detail&id=2007)](https://www.arcade-history.com/?n=pong&page=detail&id=2007)
-- **Issue tracker:** [[github.com/akinlin/Pico_Games/issues](https://github.com/akinlin/Pico_Games/issues)](https://github.com/akinlin/Pico_Games/issues)
+- **Class diagram:** [Game Class Relationships](https://drive.google.com/file/d/10m8-LnTl3KZsYhIZ8uv-d-73zMB_cP55/view?usp=sharing)
+- **PICO-8 documentation:** [manual](https://www.lexaloffle.com/dl/docs/pico-8_manual.html) · [changelog](https://www.lexaloffle.com/dl/docs/pico-8_changelog.txt) · [PICO-8 Wiki memory map](https://pico8wiki.com/index.php?title=Memory)
+- **Helpful development and math guides:** [Javascript Pong Tutorial](https://codeincomplete.com/articles/javascript-pong/) · [Machine Specs](https://www.arcade-history.com/?n=pong&page=detail&id=2007)
+- **Issue tracker:** [github.com/akinlin/Pico_Games/issues](https://github.com/akinlin/Pico_Games/issues)
