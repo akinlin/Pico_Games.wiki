@@ -590,7 +590,7 @@ Anger therefore runs at roughly **17%** of frame before dialogue, AI and paddle 
 
 Computer Space, the first coin-operated arcade video game, was designed by Nolan Bushnell and Ted Dabney under their Syzygy partnership and manufactured by Nutting Associates in 1971. It sold around 1,300 units — a commercial disappointment, but enough to convince its creators there was an industry here. In 1972 the pair founded Atari, and Bushnell hired Allan Alcorn to build a TTL circuit board intended as a training exercise for a developer he expected to need on real projects later. The game Alcorn produced turned out to be genuinely fun, and Bushnell and Dabney decided to market it instead.
 
-![1972 Pong Arcade Machine](https://upload.wikimedia.org/wikipedia/commons/thumb/3/32/Signed_Pong_Cabinet.jpg/440px-Signed_Pong_Cabinet.jpg)
+![1972 Pong Arcade Machine](https://upload.wikimedia.org/wikipedia/commons/thumb/3/32/Signed_Pong_Cabinet.jpg/500px-Signed_Pong_Cabinet.jpg)
 
 ### Tidbits
 
