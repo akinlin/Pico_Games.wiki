@@ -58,7 +58,7 @@ If the player wins Acceptance, COM's arc closes with a fourth-wall-breaking beat
 
 #### How COM plays — fairness as a story mechanic
 
-COM's AI difficulty is not one setting. Through Denial, Anger, Bargaining, and Depression, COM's skill **self-balances against the score** — he weakens while losing and sharpens while winning, quietly keeping the match close. In **Acceptance he stops doing this** and holds a single fixed skill level for the whole match.
+COM's AI difficulty is not one setting. Through Denial, Anger, Bargaining, and Depression, COM's skill **self-balances against the score** — he weakens as he pulls ahead and sharpens as he falls behind, quietly keeping the match close. In **Acceptance he stops doing this** and holds a single fixed skill level for the whole match.
 
 This is the mechanical expression of COM's arc. Every act up to the ending has COM adjusting himself in response to the player; acceptance is the act where he stops. The player will likely never name it, but the ending plays fair in fact, not just in dialogue.
 
@@ -149,7 +149,7 @@ This is a deliberate divergence from the original machine, which used an analog 
 
 - Palette: BG green (`3`), both paddles yellow (`10`), score/nickname bright green (`11`), ball white (`7`).
 - Nickname this act: **SKR**.
-- COM's skill self-balances against the score, but a head start selected below does **not** feed that calculation — otherwise spotting COM 10 points would hand him maximum sharpness while needing a single point to win.
+- COM's skill self-balances against the score, but a head start selected below does **not** feed that calculation — otherwise spotting COM 10 points would drop him straight to his weakest setting for the whole act, turning a handicap the player accepted into a walkover.
 - Phosphor glow enabled.
 
 **Highest code cost of any act:** unlike Denial and Anger, Bargaining carries a pre-match choice system that exists nowhere else in the game. This is a deliberate exception to the engine-footprint priority.
@@ -320,6 +320,7 @@ Ideas and future considerations, kept here instead of quietly dropped:
 - Letting gameplay continue during Anger's and Bargaining's gated dialogue rather than pausing it.
 - Randomizing which of the Bargaining choice options appear, rather than the fixed set.
 - Anger's swarm as a single all-at-once wave rather than staggered groups — more overwhelming, harder to read.
+- **CRT treatment as a player-facing option rather than always-on.** Scanlines are currently specified as permanent for every act. At 128×128 they cannot be faithful — the original's 246 scanlines map onto 96 rows, so one Meta Pong pixel is ~2.56 original scanlines and a real scanline pair is finer than a single pixel we can draw. Any scanline we render is therefore roughly 2.5× too coarse and reads as an applied effect rather than as the picture. Offering density, or the CRT treatment as a whole, as a toggle would turn that limitation into variety instead of a compromise. Deferred, not rejected.
 
 ---
 
@@ -406,7 +407,7 @@ On entering `level` from `attract`, `level_index` is set to one past the last **
 | Scoring | `scoring_model` (`rally` / `intercept`), `score_multiplier_com`, `initial_score_com`, `scoring_enabled` | Anger: `intercept` — a paddle contact resolves the point. Bargaining: 3× COM points, 10-point head start. Depression: scoring off during the closing dialogue |
 | Serve | `com_serves_every_point` | Bargaining choice 3 |
 | AI | `ai_enabled`, `ai_mode` (`self_balancing` / `fixed`), `ai_tier` | Denial opens with `ai_enabled = false` (unmanned paddle) and the Intro stage switches it on mid-Section. Acceptance: `fixed`. Depression closing: `ai_enabled = false` |
-| Rendering | `palette` (16-byte table), `nickname`, `phosphor_enabled` | Per-act colors; phosphor off in Anger |
+| Rendering | `palette` (per-act role colours), `nickname`, `phosphor_mode` (`off`/`ball`/`full`) | Per-act colors; phosphor `off` in Anger |
 
 **Persistence.** Two values survive across sessions, via `cartdata("akinlin_metapong_1")`:
 
@@ -499,7 +500,7 @@ Inner-loop discipline for the swarm: cache globals and table fields into locals,
 | Component | Behavior | Key variables |
 |---|---|---|
 | Difficulty tiers | Discrete tiers, each pairing a reaction delay with an aiming error | `ai_levels[]`, `ai_reaction`, `ai_error` |
-| Tier selection | `self_balancing` mode indexes the tier by score differential, so COM weakens while losing and sharpens while winning. `fixed` mode holds one tier for the whole match | `ai_mode`, `ai_tier` |
+| Tier selection | `self_balancing` mode indexes the tier by score differential, so COM weakens as he pulls ahead and sharpens as he falls behind. `fixed` mode holds one tier for the whole match | `ai_mode`, `ai_tier` |
 | Targeting | Predicts the ball's future intercept point rather than tracking it live; re-predicts only on direction change or after enough reaction time has elapsed; jitters the aim by the current tier's error, scaled by how close the ball is | `predict()`, `predict_wall` |
 
 Acceptance is the only act that uses `fixed` mode. See Game Design → [How COM plays](#how-com-plays--fairness-as-a-story-mechanic).
@@ -508,9 +509,13 @@ Acceptance is the only act that uses `fixed` mode. See Game Design → [How COM 
 
 | Element | Implementation |
 |---|---|
-| Per-act palette | **Two** precomputed 16-byte tables per act — the base display palette and the darkened scanline palette — applied with `memcpy(0x5f10, addr, 16)` and `memcpy(0x5f60, addr2, 16)`. One call each, ~5 tokens. Because they target the *display* palette they recolor the entire frame including already-drawn pixels, at zero per-object cost. Both must be swapped together on act load, or the scanlines will keep the previous act's colors |
-| CRT scanlines | Per-line palette hardware: `poke(0x5f5f, 0x10)`, scanline palette at `0x5f60`–`0x5f6f`, per-line selection bitfield at `0x5f70`–`0x5f7f`. Set once and applied by the display hardware at no per-frame cost. Always on. Two caveats: this shares `0x5f60`–`0x5f6f` with `fillp`'s secondary palette, so the two cannot both be used; and **these addresses are undocumented in the PICO-8 manual**, so the behavior should be re-verified against any future release |
-| Phosphor glow | Frame-blending via a stashed previous frame in remapped video memory. Costs roughly a quarter of the frame budget, so it is a per-act Customization axis: enabled in Denial, Bargaining, Depression and Acceptance; disabled in Anger, where the frame goes to the swarm instead |
+| Per-act palette | **Two** 16-byte tables per act — the base display palette at `0x5f10` and the scanline palette at `0x5f60` — each written with a single multi-value `poke()`. Because they target the *display* palette they recolor the entire frame including already-drawn pixels, at zero per-object cost. Elements draw in **role indices** — `0` background, `1` paddle/net, `2` ball, `3` score/nickname/dialogue text — which the tables map onto each act's real colors. A display-palette swap remaps *stored pixel values*, so anything needing its own color needs its own index; paddles, net and ball sharing one color would be indistinguishable to the remap. Both tables must be swapped together on act load |
+| Palette contrast rule | A scanline-palette entry must remain distinguishable from the **darkened background**, not merely be lower in luminance. PICO-8 has only two greens, so Bargaining's bright-green score has no darker sibling that isn't its own background — darkening it to `3` made the score vanish on alternate lines. Where no darker color survives the test, shift hue or leave the entry undarkened |
+| CRT scanlines | Per-line palette hardware: `poke(0x5f5f, 0x10)`, scanline palette at `0x5f60`–`0x5f6f`, per-line selection bitfield at `0x5f70`–`0x5f7f`. **Scoped to the score and the terminal band — never the game area.** Two mechanisms enforce this together: the bitfield enables only the score's rows and rows 96–127, and the scanline palette is *identity* for background, paddles and ball, so no enabled row can tint them whatever else changes. Density 1/8, with a slow phase crawl and an infrequent (7–17 s) horizontal tear that sweeps in roughly half a second. **Rationale:** a faithful scanline is impossible at this resolution — the original's 246 scanlines map onto 96 rows, so a real scanline pair is finer than one pixel we can draw, and anything we render is ~2.5× too coarse. An earlier full-screen version at 50% coverage, animated, caused eye strain and posed a photosensitivity risk. Paddles, net and ball are plain solid color. Two caveats: `0x5f60`–`0x5f6f` is shared with `fillp`'s secondary palette, so the two cannot both be used; and **these addresses are undocumented in the PICO-8 manual** (confirmed absent in 0.2.7), so behavior should be re-verified against any future release |
+| Score digits | `\^w\^t` — wide + tall, 8 × 12 px, solid. **Not** `\^p` (pinball), which adds stripey mode and renders the digits dotted; the original machine's score is solid block numerals |
+| Phosphor glow | Three-state per-act axis `phosphor_mode` — `off` / `ball` / `full` — not a boolean, because the two techniques turned out to be different design choices rather than two implementations of one idea. **`full`** blends the whole previous frame, stashed in the (otherwise unused) spritesheet and redrawn beneath the new frame through a dim mapping where every colour funnels `paddle`/`ball`/`score` → `trail1` → `trail2` → background, so nothing can leave a permanent smear. Everything that moves glows, including score digits and dialogue text. **Measured at 29% of frame** with one ball and static dialogue, against the ~27% predicted below. **`ball`** trails only the ball, from a three-slot position history sampled every 3 frames, and costs **4%**. Enabled in Denial, Bargaining, Depression and Acceptance; `off` in Anger, where the frame goes to the swarm instead |
+| Trail separation rule | A trail dot is drawn only when total displacement over the sample window is **≥ 2 px**. Below that it cannot separate from a 2 × 2 ball and reads as a *fatter ball* rather than a trail — which is also physically correct, since a slow spot on a CRT overlaps its own afterglow and brightens rather than smears. The effect is therefore absent on slow flat rallies and lengthens with speed |
+| Palette reset hazard | `pal()` with no arguments resets **all three** palettes — draw, display *and* secondary — wiping both the act's display palette at `0x5f10` and the scanline palette at `0x5f60`. Restore individual draw entries explicitly instead. The symptom is an act rendering in raw role indices: green-on-black |
 | Nickname UI | Text in the upper screen corners from Anger onward, populated by the narrative system |
 
 #### Audio
@@ -576,7 +581,7 @@ The two budgets that actually bind are **characters** (dialogue) and **CPU durin
 | 40 balls, swept collision | ~20,000 | ~14% |
 | Drawing 40 balls | ~1,500 | ~1% |
 | Scanlines | ~0 | ~0% |
-| Phosphor *(disabled in Anger)* | ~33,000 | ~24% |
+| Phosphor *(disabled in Anger)* | ~33,000 | ~24% est. / **29% measured** (`full` mode; `ball` mode measures 4%) |
 
 Anger therefore runs at roughly **17%** of frame before dialogue, AI and paddle costs. The four acts that do run phosphor carry it against a single ball rather than forty, landing near **27%**. Both figures are estimates derived from published per-operation cycle costs rather than measurements, and the cycle-per-frame convention used here (2²³ cycles/second ÷ 60) is the community reading of the manual's "8 MHz virtual CPU," not a figure the manual states directly.
 
