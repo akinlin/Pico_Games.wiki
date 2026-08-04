@@ -699,7 +699,7 @@ On entering `level` from `attract`, `level_index` is set to one past the last **
 | Ball speed | `speed_tier_pin` (`0` = climb normally) | `0` | Anger: pinned to tier 3 |
 | Win condition | `win_score` `{com,player}`, `sudden_death` | `{11,11}`, `false` | Depression: `{11,5}`. Bargaining: sudden death |
 | Scoring | `scoring_model` (`rally`/`intercept`), `score_multiplier_com`, `initial_score_com`, `scoring_enabled` | `rally`, `1`, `0`, `true` | Anger: `intercept` — a paddle contact resolves the point. Bargaining: 3× COM points, 10-point head start. Depression: scoring off during the closing dialogue |
-| Serve | `com_serves_every_point` | `false` | Bargaining choice 3 |
+| Serve | `com_serves_every_point`, `serve_random` | `false`, `false` | Bargaining choice 3. `serve_random` picks a side per serve instead of sending the ball to whoever missed — the Intro only |
 | AI | `ai_enabled` | `true` | The Intro stage switches it **off** for its own duration and back on at its close — the unmanned opening is the exception, so the default is a live COM. Depression closing: off |
 | Rendering | `palette`, `nickname`, `phosphor_mode` | `1`, none, `true` | Per-act colors and labels |
 | Console | `cli_rate` — frames per character | `2` (~30 cps) | Per-act reveal speed |
@@ -799,7 +799,9 @@ Implemented as a flat lookup — 7 vertical values × 3 horizontal values. **No 
 | Vertical position | The ball continues to travel and bounce vertically, invisibly, throughout the serve delay — so its height on reappearance is effectively arbitrary. This is why the original's serve feels random, and it is reproduced deliberately |
 | First serve of a match | Always maximum vertical speed, the steepest angle the model can produce, at horizontal tier 1 |
 
-**One exception to the direction rule:** Bargaining's third choice can set `com_serves_every_point`, which forces the serve toward the **player** every time, overriding the hardware behavior so the player can never make COM run down a serve. Everywhere else the rule is absolute.
+**The Intro is the other exception.** Its first serve always goes to the player, and every serve after it picks a side at random (`serve_random`). Without this the opening breaks: COM's paddle is dead, so a ball that sails past him counts as *his* miss and the hardware rule serves it straight back at him — the player can take the whole opening without ever touching the ball, and a coin flip decides whether they get to play at all before COM speaks. Random serves also make the opening losable, which is what makes the carried score a real result. Denial clears the flag at the handover.
+
+**The other exception to the direction rule:** Bargaining's third choice can set `com_serves_every_point`, which forces the serve toward the **player** every time, overriding the hardware behavior so the player can never make COM run down a serve. Everywhere else the rule is absolute.
 
 #### Collision
 
@@ -932,7 +934,7 @@ All timers are frame-counted at 60 fps, never `time()`-based.
 |---|---|---|
 | Code tokens | **8,192** | A whole string counts as **1 token**, so dialogue is nearly free here |
 | Characters | **65,535** | **This is the real constraint on dialogue volume** — every line of COM's script spends against it directly, and so does every character of engine code |
-| Compressed code | 15,360 bytes | Only enforced for `.p8.png` / `.p8.rom` export |
+| Compressed code | **15,616 bytes** | Only enforced for `.p8.png` / `.p8.rom` export — which is how the BBS distributes carts. **Measured 2026-08-04: 11,801 bytes, 75.6% used, with only Denial's dialogue written.** This binds long before the character ceiling does |
 | Sprites | 256 | The spritesheet is used as the phosphor frame buffer, not for art |
 | SFX / music | 64 / 64 | |
 | CPU | **139,810 cycles per frame** at 60 fps | |
