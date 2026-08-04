@@ -689,7 +689,7 @@ On entering `level` from `attract`, `level_index` is set to one past the last **
 
 | Axis | Field | Default | Example use |
 |---|---|---|---|
-| Paddle size | `paddle_height` `{com,player}` | `{6,6}` | Bargaining: longer player paddle |
+| Paddle size | `paddle_height` `{com,player}` | `{6,8}` | The player's paddle is two pixels taller than COM's. Bargaining: longer still |
 | Paddle reach | `paddle_pad` `{com,player}` — pixels of **invisible** collision added to each end | `{0,2}` | The player's standing advantage; longer rallies leave room for dialogue |
 | Late save | `paddle_catch` `{com,player}` — pixels past the face within which a paddle sweeping onto an already-passed ball still takes the hit | `{0,3}` | The player's second advantage; recovers the overlap case segment collision drops |
 | Paddle motion | `paddle_accel`, `paddle_max_speed` `{com,player}` | `{0.08,0.3}`, `{2.5,3}` | Anger: faster paddles. Bargaining: slower COM paddle |
@@ -834,7 +834,7 @@ The rescue synthesises the same contact the intercept would have produced, so th
 
 | Component | Behavior |
 |---|---|
-| Difficulty | One setting for the whole game: `AI_DELAY` frames of reaction delay and `AI_ERR` pixels of aiming error. It does not vary by act or respond to the score |
+| Difficulty | One setting for the whole game: **42** frames of reaction delay, **25** px of aiming error scaled by how far the ball still has to travel. It does not vary by act or respond to the score |
 | Whiff | `AI_WHIFF` chance per approach of aiming `AI_WHIFF_OFF` pixels wide, sign chosen at random. Rolled once when the ball turns toward COM and held for that whole approach, so the mistake is a misjudgement rather than a stutter |
 | Targeting | Solves the ball's intercept height algebraically against the paddle face and reflects it off the top/bottom bounds, rather than tracking the ball live. Re-predicts only when the ball changes direction or the tier's reaction delay has elapsed. Aim is jittered by the tier's error scaled by how far the ball still has to travel, so COM converges as the ball approaches |
 | Scope | Tracks `balls[1]` only, and idles the paddle whenever that ball is moving away or is in serve delay |
