@@ -745,9 +745,9 @@ Vertical and horizontal velocity come from two completely independent sources, e
 
 | Rally hit count | Tier | Derived from hardware | Shipped (× 1.4) | Cross-court |
 |---|---|---|---|---|
-| < 4 | 1 | 0.341 px/frame | **0.477** | 3.07 s |
-| 4–11 | 2 | 0.683 px/frame | **0.956** | 1.53 s |
-| ≥ 12 | 3 | 1.024 px/frame | **1.434** | 1.02 s |
+| < 8 | 1 | 0.341 px/frame | **0.477** | 3.07 s |
+| 8–19 | 2 | 0.683 px/frame | **0.956** | 1.53 s |
+| ≥ 20 | 3 | 1.024 px/frame | **1.434** | 1.02 s |
 
 The counter saturates at 12 and resets to tier 1 whenever a point is scored or a new match begins. **Cross-court is the 88 px paddle-to-paddle separation, not the 128 px screen width** — timing wall-to-wall gives roughly 1.45× those figures and will look like a failure on correct code.
 
