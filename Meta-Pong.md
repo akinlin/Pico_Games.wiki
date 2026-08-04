@@ -64,7 +64,9 @@ If the player wins Acceptance, COM's arc closes with a fourth-wall-breaking beat
 
 **COM holds one skill level for the whole game** — competitive but not perfect. He does not adjust to the score, and no act makes him sharper or weaker than another.
 
-What varies is his **whiff rate**: roughly once in every twenty approaches he misjudges the ball and swings wide. The mistake is decided when the ball turns toward him and held for that whole approach, so it reads as a misjudgement rather than a stutter. This is COM's only concession, and it is the player's most reliable way to score.
+What varies is his **whiff rate**, and that is where the arc lives. Through Denial, Anger, Bargaining and Depression he throws roughly one approach in twenty — misjudging the ball and swinging wide. The mistake is decided when the ball turns toward him and held for that whole approach, so it reads as a misjudgement rather than a stutter. It is his only concession, and the player's most reliable way to score.
+
+**In Acceptance he stops.** `ai_whiff` is zero, COM makes no mistakes at all, and the last act is the only one the player has to win outright. The player will likely never name it, but the ending plays fair in fact rather than only in dialogue — and it plays *better*: with nobody throwing points away, Acceptance has the longest rallies in the game.
 
 **The player's paddle is forgiving in three ways COM's is not, and none of them are visible.** It is two pixels taller than it looks, it collides two pixels beyond each end of *that*, and it still connects with a ball it sweeps onto just after that ball has slipped past it. Both paddles draw as the same 6 px sprite. Volleys last longer, which is the point: the player is reading the console while playing, and rallies are what give the dialogue room. A ball caught by the invisible extension returns as a rim hit, since return angle is still read off the visible face. Both are per-side settings, both are zero for COM, and the details are in Tech Design → [Paddle response](#paddle-response).
 
@@ -222,6 +224,7 @@ Every loop above routes through attract, per [Winning and losing an act](#winnin
 **Sequence triggers / outcomes**
 
 - Gameplay: played straight — fair race to 11, no modifiers, minimal dialogue (lowest dialogue density of any act).
+- **`ai_whiff = 0`.** COM concedes nothing. Every other act gives the player roughly one free approach in twenty; this one gives none, and it is the mechanical half of the ending. See [How COM plays](#how-com-plays--fairness-as-a-story-mechanic).
 - Player wins → creates a custom nickname (replacing every AI-assigned one, including this act's own "PLR"), permanently shown atop the attract screen as a completion badge — name only, no numeric score.
 - Player loses → back to attract, same as every other act.
 
@@ -700,7 +703,7 @@ On entering `level` from `attract`, `level_index` is set to one past the last **
 | Win condition | `win_score` `{com,player}`, `sudden_death` | `{11,11}`, `false` | Depression: `{11,5}`. Bargaining: sudden death |
 | Scoring | `scoring_model` (`rally`/`intercept`), `score_multiplier_com`, `initial_score_com`, `scoring_enabled` | `rally`, `1`, `0`, `true` | Anger: `intercept` — a paddle contact resolves the point. Bargaining: 3× COM points, 10-point head start. Depression: scoring off during the closing dialogue |
 | Serve | `com_serves_every_point`, `serve_random` | `false`, `false` | Bargaining choice 3. `serve_random` picks a side per serve instead of sending the ball to whoever missed — the Intro only |
-| AI | `ai_enabled` | `true` | The Intro stage switches it **off** for its own duration and back on at its close — the unmanned opening is the exception, so the default is a live COM. Depression closing: off |
+| AI | `ai_enabled`, `ai_whiff` | `true`, `0.05` | The Intro stage switches it **off** for its own duration and back on at its close — the unmanned opening is the exception, so the default is a live COM. Depression closing: off |
 | Rendering | `palette`, `nickname`, `phosphor_mode` | `1`, none, `true` | Per-act colors and labels |
 | Console | `cli_rate` — frames per character | `2` (~30 cps) | Per-act reveal speed |
 
@@ -842,7 +845,7 @@ The rescue synthesises the same contact the intercept would have produced, so th
 | Component | Behavior |
 |---|---|
 | Difficulty | One setting for the whole game: **48** frames of reaction delay, **30** px of aiming error scaled by how far the ball still has to travel. It does not vary by act or respond to the score |
-| Whiff | `AI_WHIFF` chance per approach of aiming `AI_WHIFF_OFF` pixels wide, sign chosen at random. Rolled once when the ball turns toward COM and held for that whole approach, so the mistake is a misjudgement rather than a stutter |
+| Whiff | **Per-act** `ai_whiff` chance per approach of aiming `AI_WHIFF_OFF` pixels wide, sign chosen at random. Rolled once when the ball turns toward COM and held for that whole approach, so the mistake is a misjudgement rather than a stutter. `0.05` everywhere except Acceptance, which is `0` |
 | Targeting | Solves the ball's intercept height algebraically against the paddle face and reflects it off the top/bottom bounds, rather than tracking the ball live. Re-predicts only when the ball changes direction or the tier's reaction delay has elapsed. Aim is jittered by the tier's error scaled by how far the ball still has to travel, so COM converges as the ball approaches |
 | Scope | Tracks `balls[1]` only, and idles the paddle whenever that ball is moving away or is in serve delay |
 
