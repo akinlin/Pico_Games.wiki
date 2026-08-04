@@ -752,6 +752,10 @@ Vertical and horizontal velocity come from two completely independent sources, e
 
 The counter saturates at 16 and resets to tier 1 whenever a point is scored or a new match begins. **Cross-court is the 88 px paddle-to-paddle separation, not the 128 px screen width** — timing wall-to-wall gives roughly 1.45× those figures and will look like a failure on correct code.
 
+**The thresholds are 6 and 16 volleys, where the hardware used 4 and 12.** The cross-court column is the reading budget: against roughly 13 frames of human reaction plus 35 for the paddle to cross the field, tier 3's 61 frames leave a margin of 1.2× and sit at the edge of playable, where tier 2's 92 frames give 1.8×. Delaying the climb keeps rallies in the readable band, which is what gives the dialogue room to land. A playability departure in the same spirit as the 1.4× multiplier below, and the hardware's own thresholds are recorded in *Reference Materials*.
+
+Note that **the slowest tier produces the most wall bounces**, which is counterintuitive and is what makes a steep tier-1 ball the hardest in the game to read. Vertical speed is independent of the horizontal tier, so a steepest return covers 302 px vertically during a tier-1 crossing — about three bounces — against roughly one at tier 3.
+
 **The 1.4× multiplier is a playability decision, playtested rather than derived.** A single global `ball_scale` multiplies both the horizontal tiers and the vertical zone velocities, so the 42-vector model and every return angle carry over exactly — only the clock changes. The derived column stays on record because it is the derivation; 1.4 is a multiplier sitting on top of it.
 
 **Vertical speed** is set solely by which of the paddle's eight zones the ball strikes. The paddle is 6 px tall, subdivided into 8 zones, which map to 7 distinct return velocities. Every value below is multiplied by the same `ball_scale`, which is why the angles are unaffected:
