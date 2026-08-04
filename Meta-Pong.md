@@ -66,7 +66,7 @@ If the player wins Acceptance, COM's arc closes with a fourth-wall-breaking beat
 
 What varies is his **whiff rate**: roughly once in every twenty approaches he misjudges the ball and swings wide. The mistake is decided when the ball turns toward him and held for that whole approach, so it reads as a misjudgement rather than a stutter. This is COM's only concession, and it is the player's most reliable way to score.
 
-**The player's paddle reaches further than it looks.** It collides two pixels beyond each end while drawing and moving exactly as a six-pixel paddle does — the volleys last longer, which is the point: the player is reading the console while playing, and rallies are what give the dialogue room. A ball caught by the invisible extension returns as a rim hit, since return angle is still read off the visible face. See Tech Design → [Paddle response](#paddle-response).
+**The player's paddle is forgiving in two ways COM's is not.** It collides two pixels beyond each end while drawing and moving exactly as a six-pixel paddle does, and it still connects with a ball it sweeps onto just after that ball has slipped past it. Volleys last longer, which is the point: the player is reading the console while playing, and rallies are what give the dialogue room. A ball caught by the invisible extension returns as a rim hit, since return angle is still read off the visible face. Both are per-side settings, both are zero for COM, and the details are in Tech Design → [Paddle response](#paddle-response).
 
 #### Player controls
 
@@ -480,7 +480,8 @@ class pong {
 }
 
 class cfg {
-  +paddle_height, paddle_pad, paddle_accel, paddle_max_speed
+  +paddle_height, paddle_pad, paddle_catch
+  +paddle_accel, paddle_max_speed
   +ball_count, ball_mode, ball_mode_pool
   +speed_tier_pin
   +win_score, sudden_death
@@ -690,6 +691,7 @@ On entering `level` from `attract`, `level_index` is set to one past the last **
 |---|---|---|---|
 | Paddle size | `paddle_height` `{com,player}` | `{6,6}` | Bargaining: longer player paddle |
 | Paddle reach | `paddle_pad` `{com,player}` — pixels of **invisible** collision added to each end | `{0,2}` | The player's standing advantage; longer rallies leave room for dialogue |
+| Late save | `paddle_catch` `{com,player}` — pixels past the face within which a paddle sweeping onto an already-passed ball still takes the hit | `{0,3}` | The player's second advantage; recovers the overlap case segment collision drops |
 | Paddle motion | `paddle_accel`, `paddle_max_speed` `{com,player}` | `{0.08,0.3}`, `{2.5,3}` | Anger: faster paddles. Bargaining: slower COM paddle |
 | Ball count | `ball_count` | `1` | Anger: 1 → 2 → swarm |
 | Ball behavior | `ball_mode` (`replica`/`slow_fast`/`homing`), `ball_mode_pool` | `replica`, none | Depression: pool of both, one drawn per serve |
@@ -817,6 +819,12 @@ The paddle must also be able to cross the 90 px field inside a tier-3 flight (61
 **The player's paddle collides two pixels beyond each end** (`paddle_pad = {0,2}`), invisibly. This is a deliberate, symmetric exception to the rule that a wall's logical size is its drawn size, and it is confined to collision: `paddle.y` remains the visible top for drawing, for movement clamping and for zone selection. The eight zones therefore still divide the visible six pixels, and a ball caught by the extension clamps to zone 1 or 8 — it returns as a rim hit, at the steepest angle the model produces. **The 42-vector model is untouched by this**; if the pad is ever folded into `paddle_height` instead, the zone bands widen to 1.25 px and every return angle changes.
 
 **The pad must be applied in two places, and missing either one is silent.** `update_ball()` rejects walls with a cheap swept-AABB test before calling `ball_intercept()`, and *both* read the paddle's vertical extent. Extending only the intercept leaves the AABB gating pad hits on whether the ball's one-frame sweep happens to graze the *visible* box — which makes the extension work only on the side the ball is travelling away from, and not at all on a flat shot. It presents as the paddle getting *worse* near its edges rather than doing nothing, because the behaviour is directional.
+
+**The paddle also catches a ball it sweeps into after the ball has passed it** (`paddle_catch = {0,3}`). Segment intersection detects the ball *crossing* the paddle's face; once past that plane the ball is never tested again, so a paddle moving vertically onto it goes straight through — a miss the player is certain they made, and the phosphor trail smears the ball backwards across the paddle, making it look worse than it is. While the ball is past the face but still within `paddle_catch` pixels of it, a paddle whose padded span covers the ball takes the hit. **3 px is the exact on-screen overlap window** — a radius-1 ball overlaps the 1 px paddle column while its centre is within 3 px of the face — so the save is only ever offered while the two are genuinely touching.
+
+The rescue synthesises the same contact the intercept would have produced, so the ball snaps back to the face, the return angle comes off the real contact height rather than a fixed value, and the rally counter, speed tier, hit sound and Anger's intercept scoring all behave identically.
+
+**This moves toward the 1972 hardware, not away from it.** The original tested rectangle overlap continuously and would have registered this contact; the segment model was adopted for its tunneling proof and silently dropped the overlap case with it.
 
 **A wider pad buys reach by widening the two steepest zones.** The ball's radius already carries contact one pixel past each rim, so the contact span is `6 + 2 + 2×pad` and the whole of each overhang collapses into zone 1 or zone 8. Steepest-return share of the contact span: **41 % at `pad = 0`, 52 % at 1, 60 % at 2.** Since a steep return is the hardest one to chase, pushing the pad up to lengthen rallies works against itself past some point — the two effects trade directly, and this is the ratio to reason about when retuning it.
 
