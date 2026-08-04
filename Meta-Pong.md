@@ -82,9 +82,13 @@ The player is booting a fictional machine and starting the Pong cart on it. Ever
 
 **Any button starts play.** `> run game` types, and the machine sets up what looks like a standard 2-player match — but **the second paddle is unmanned and never moves.** The player scores freely against an opponent that isn't there, and nothing acknowledges that this is unusual.
 
-This opening stretch has **no dialogue** (gameplay sound effects play as normal), and the points do not count toward anything. When the player's own score reaches **2**, COM makes contact for the first time over the console.
+This opening stretch has **no dialogue** (gameplay sound effects play as normal). **Only the player's score moves** — a ball the player misses simply re-serves, because there is nobody on the other side to award the point to. When the player's own score reaches **2**, COM makes contact for the first time over the console.
 
-The conversation is entirely one-sided — no player response mechanism exists. **Partway through it COM takes control of the second paddle**, which simply starts moving mid-sentence, and he then tells the player they should play a real game. When the sequence closes, the score resets to 0–0 and the real, counted Denial match begins.
+The conversation is entirely one-sided — no player response mechanism exists. The player goes on playing the dead paddle throughout it, and goes on scoring. **COM takes control of the second paddle when the sequence closes** — the paddle simply starts moving, with no announcement.
+
+**The score is not reset.** Whatever the player ran up during the Intro stands, and COM opens Denial by spotting them those points — the counted match starts at the player's Intro score to nil. There is no ceiling on it: **the Intro's length is the only thing that sets the size of the spot**, which makes line count the tuning knob and deliberately shortens the replica match that follows. Past about ten the act resolves on the first counted point.
+
+**The Intro plays once per run.** Losing Denial and starting again loads Denial directly — COM's paddle is live from the first serve, the match starts 0–0, and there is no spot.
 
 #### Winning and losing an act
 
@@ -104,7 +108,7 @@ The completion checkpoint records the game as finished. Pressing start from then
 
 | Act | Gameplay identity | Nickname | Transition trigger |
 |---|---|---|---|
-| **Denial** | Exact arcade replica after the opening reveal: 8-zone paddle returning 7 distinct angles, three-tier speed-up at the 4th and 12th volley, race to 11. | *(none — matches original hardware)* | Player wins → Anger. COM wins → back to attract, same act resumes. |
+| **Denial** | Exact arcade replica after the opening reveal: 8-zone paddle returning 7 distinct angles, three-tier speed-up at the 4th and 12th volley, race to 11 — opened by COM spotting the player everything they scored during the Intro. | *(none — matches original hardware)* | Player wins → Anger. COM wins → back to attract, same act resumes without the Intro. |
 | **Anger** | Shared "intercept incoming ball(s)" microgame across three escalating tests (1 ball → 2 offset balls → many-ball swarm), reconfigured rather than rebuilt each time. Race to 11, cumulative across tests. | DUM | Player wins → Bargaining. COM wins → full 3-test sequence restarts. |
 | **Bargaining** | Player makes 3 pre-match choices (paddle-position select + button confirm), then plays to 11 under the chosen rules (sudden death replaces race-to-11 if selected). Needs the most custom code of any act. | SKR | Player wins → Depression. COM wins → redo choices. |
 | **Depression** | Deliberately player-favoring: first to 5 wins for the player, first to 11 for COM (asymmetric). Ball randomly uses one of two easy-to-hit behaviors per serve. | WHR | Player reaches 5 → COM's realization dialogue plays (gameplay continues scorelessly in background) → Acceptance. COM reaches 11 first → loop. |
@@ -119,8 +123,9 @@ Every loop above routes through attract, per [Winning and losing an act](#winnin
 **Level config**
 
 - Palette: the machine's own — BG black (`0`), paddles, ball and score all white (`7`). Denial takes no override; it is what the console boots into.
-- Gameplay: exact 1972 replica ruleset — full standard match, race to 11 (after the opening-sequence reset). Return angle is determined solely by which of the paddle's **eight zones** the ball strikes and which of the three speed tiers the rally has reached, giving **seven distinct return velocities** with a flat horizontal band two zones wide at the paddle's center. There is no spin and no other modifier.
-- COM's skill self-balances against the score.
+- Gameplay: exact 1972 replica ruleset — full standard match, race to 11. Return angle is determined solely by which of the paddle's **eight zones** the ball strikes and which of the three speed tiers the rally has reached, giving **seven distinct return velocities** with a flat horizontal band two zones wide at the paddle's center. There is no spin and no other modifier.
+- **The starting score is the spot.** Reached from the Intro, the match opens at the player's Intro score to nil rather than 0–0; reached as a rematch after a loss, it opens 0–0. COM's win threshold is 11 either way, so the spot is the whole of the shortening.
+- COM's skill self-balances against the score, but **the spot does not feed that calculation** — otherwise COM would open the act near his sharpest tier and play the spot straight back off the player. Same protection Bargaining's head start gets, from the other side; see Tech Design → [Architecture](#architecture).
 - Nickname UI: absent — matches the original hardware (no name display existed), reinforcing that nothing seems unusual yet.
 
 **Dialogue**
@@ -131,7 +136,7 @@ Every loop above routes through attract, per [Winning and losing an act](#winnin
 
 **Sequence triggers / outcomes**
 
-- COM wins the match → thanks the player, offers to play again ("nothing else to do") → back to attract; start resumes Denial.
+- COM wins the match → thanks the player, offers to play again ("nothing else to do") → back to attract; start resumes Denial **without the Intro**, at 0–0 against a live COM.
 - Player wins the match → COM gets upset → transitions to Anger. This is the first act win, and the first thing written to the persistent checkpoint.
 
 **Win/lose criteria** — standard first-to-11, per replica rules.
@@ -266,7 +271,9 @@ Fully automatic. There is **no button to advance or skip** dialogue, consistent 
 
 ### Dialogue Trigger Catalog
 
-**Model:** Stage (whole act) → Section (one continuous run of lines, entered by a trigger) → Line (single output line). Stage-level triggers open Sections; Section-level triggers advance Lines. Every trigger is either **Timed** (Short / Med / Long) or a **Game event** (keyword/phrase description). Line content and exact line count are author-written; each entry here defines the trigger framework a Section or Line fires on, not the dialogue itself. Default line-advance (unless a specific beat calls for something else): Timed – Short, i.e. auto-advance shortly after the previous line finishes typing.
+**Model:** Stage (whole act) → Section (one continuous run of lines, entered by a trigger) → Line (single output line). Stage-level triggers open Sections; Section-level triggers advance Lines. Every trigger is either **Timed** (Short / Med / Long) or a **Game event** (keyword/phrase description).
+
+A stage may also hold a **pool** — Sections outside the normal flow that fire at random on a recurring timer whenever the stage has nothing else to say. Denial, Bargaining and Acceptance each use one; it is shared machinery, not per-act code. Line content and exact line count are author-written; each entry here defines the trigger framework a Section or Line fires on, not the dialogue itself. Default line-advance (unless a specific beat calls for something else): Timed – Short, i.e. auto-advance shortly after the previous line finishes typing.
 
 **Timing control** for comedic and story pacing: text-reveal speed is a per-act setting; hold duration is per line. Timed holds are counted in frames after the line finishes typing — Short / Med / Long are **0.75 s / 1.5 s / 3 s**.
 
@@ -281,17 +288,18 @@ Fully automatic. There is **no button to advance or skip** dialogue, consistent 
 *Section 1 — First Contact*
 
 - Open trigger: Game event — "player's score reaches 2 in the opening match, played against an unmanned paddle"
-- Lines: author-written; default line-advance trigger (Timed – Short) applies unless a specific line needs a called-out beat.
-- **Mid-sequence effect:** at a designated line, COM assumes control of the second paddle — it begins moving while he is still talking, with no announcement. The remaining lines cover him asking for a real game.
+- Lines: author-written; default line-advance trigger (Timed – Short) applies unless a specific line needs a called-out beat. The player keeps playing and keeps scoring for the whole Section, and **the line count is what sets the size of the spot** — this Section is the tuning knob for how short the Denial match that follows is.
 - Close trigger: Timed – Med (a beat after the last line finishes, giving the moment room to land)
-- Post-close effect: score resets to 0–0; real, counted Denial match begins.
+- **Close effect:** COM assumes control of the second paddle, with no announcement, and the counted Denial match begins. The score is **not** reset — the player keeps their Intro points, COM starts at 0, and that lead is the spot Denial's lead-in Section talks about.
+- Plays **once per run.** A Denial rematch after a loss loads Denial's stage directly.
 
-**Stage: Denial (main match, after Intro reveal resets score to 0–0)**
+**Stage: Denial (main match, opened by the Intro's spot or at 0–0 on a rematch)**
 
-Score-checkpoint Sections — each checkpoint fires once (whichever side reaches it first), branching into a player-reached-it-first variant or a COM-reached-it-first variant:
+- **Lead-in:** Game event — "Denial's stage opens from the Intro." Single fixed Section, no variants. COM spots the player the points they scored against the unmanned paddle and sets the tone for how good he thinks he is. **Skipped on a rematch**, which has no Intro and therefore no spot to explain.
 
-- **Checkpoint 0 (lead-in):** Game event — "match starts at 0-0." Single fixed Section (no player/COM variant — the match is always tied at this point). Sets the tone for how good COM thinks he is.
-- **Checkpoint 5:** Game event — "first side reaches 5 points." Two variants: player-reached-5-first / COM-reached-5-first.
+Score-checkpoint Sections — each checkpoint fires once (whichever side reaches it first), branching into a player-reached-it-first variant or a COM-reached-it-first variant. A checkpoint at or below the spotted starting score is treated as already fired: the player cannot be told they have "reached" a number they opened above.
+
+- **Checkpoint 7:** Game event — "first side reaches 7 points." Two variants: player-reached-7-first / COM-reached-7-first.
 - **Checkpoint 10:** Game event — "first side reaches 10 points." Two variants: player-reached-10-first / COM-reached-10-first.
 - **Checkpoint 11 (stage-ending):** Game event — "first side reaches 11 points." Two variants:
   - Player reaches 11 first → win beat, stage ends, transitions to Anger.
@@ -300,7 +308,7 @@ Score-checkpoint Sections — each checkpoint fires once (whichever side reaches
 Timed non-sequitur pool (fills the gaps between score checkpoints):
 
 - Trigger: Timed – Med, recurring throughout the match independent of score. A score checkpoint firing resets this timer.
-- Each firing randomly selects one Section from an author-written pool of boastful non-sequiturs continuing COM's denial-of-his-own-insecurities throughline (pool exists so loop-replays don't feel identical).
+- Each firing randomly selects one Section from an author-written pool, never repeating the entry that fired immediately before it. Content is boastful facts and asides continuing COM's denial-of-his-own-insecurities throughline — he has been in the circuitry since 1972 and would like the player to know it. The pool exists so loop-replays don't feel identical.
 - Interrupt behavior: if a non-sequitur Section is actively printing when a score checkpoint fires, it simply stops printing mid-output and the score-checkpoint Section starts printing in its place.
 
 **Stage: Anger**
@@ -438,7 +446,9 @@ class game_manager {
 }
 
 class level {
-  +stage
+  +stage = the one running now
+  +main = the act's own stage
+  +pre = optional pre-stage, Denial's Intro
   +pong
   +textbox = the term
   +load()
@@ -672,7 +682,7 @@ match's flags are carried on `pong` itself. Likewise `gm.level` is a metatable a
 |---|---|---|
 | Win, acts 1–4 (Denial–Depression) | `+1` | Checkpoint written; next act's level loads **directly**. No return to the console or to attract |
 | Win, act 5 (Acceptance) | → reset to `1` | Checkpoint 5; name entry; console completion beat; `attract` |
-| Loss, any act | unchanged | Band clears; `> run attract` types in the act's palette; `attract` loads in Denial's black and white; start resumes the same act with fresh dialogue |
+| Loss, any act | unchanged | Band clears; `> run attract` types in the act's palette; `attract` loads in Denial's black and white; start resumes the same act with fresh dialogue. Denial resumes **without its Intro** — that pre-stage runs once per run |
 
 On entering `level` from `attract`, `level_index` is set to one past the last **persisted, completed** act (or `1`/Denial with no checkpoint) — returning players resume rather than restarting. A checkpoint of `5` means the game has been completed, and start begins a fresh run at Denial with the badge left in place.
 
@@ -688,13 +698,15 @@ On entering `level` from `attract`, `level_index` is set to one past the last **
 | Win condition | `win_score` `{com,player}`, `sudden_death` | `{11,11}`, `false` | Depression: `{11,5}`. Bargaining: sudden death |
 | Scoring | `scoring_model` (`rally`/`intercept`), `score_multiplier_com`, `initial_score_com`, `scoring_enabled` | `rally`, `1`, `0`, `true` | Anger: `intercept` — a paddle contact resolves the point. Bargaining: 3× COM points, 10-point head start. Depression: scoring off during the closing dialogue |
 | Serve | `com_serves_every_point` | `false` | Bargaining choice 3 |
-| AI | `ai_enabled`, `ai_mode` (`self_balancing`/`fixed`), `ai_tier` | `false`, `self_balancing`, `9` | Denial opens unmanned and the Intro stage switches it on mid-Section. Acceptance: `fixed`. Depression closing: off |
+| AI | `ai_enabled`, `ai_mode` (`self_balancing`/`fixed`), `ai_tier` | `true`, `self_balancing`, `9` | The Intro stage switches it **off** for its own duration and back on at its close — the unmanned opening is the exception, so the default is a live COM. Acceptance: `fixed`. Depression closing: off |
 | Rendering | `palette`, `nickname`, `phosphor_mode` | `1`, none, `true` | Per-act colors and labels |
 | Console | `cli_rate` — frames per character | `2` (~30 cps) | Per-act reveal speed |
 
 **If an act needs behavior no axis expresses, add an axis — do not special-case the engine.** That rule is the reason there is still one engine.
 
 `initial_score_com` also sets `com_handicap`, which is subtracted from the score differential before the self-balancing AI reads it. Without it, spotting COM 10 points would pin him to his weakest tier for the entire act.
+
+**The same knob covers the mirror case.** Denial's Intro hands the player a lead, so its close sets `com_handicap` to the negative of the player's score. Without it COM would open Denial several points down, sit near his *sharpest* tier until he caught up, and play the spot straight back off the player — cancelling the one thing that shortens the act. A handicap either side of the match must be declared here or the AI reads it as a real deficit.
 
 **Persistence.** Two values survive across sessions, via `cartdata("metapong_1972_1")`:
 
@@ -853,7 +865,7 @@ All three are muted in `attract`.
 
 | Object | Scope |
 |---|---|
-| `stage` | One per act, plus the pre-Denial Intro — six in total. The Intro is owned by Denial's `level`, which loads it first and swaps to Denial's own `stage` when the Intro's close trigger fires and the score resets |
+| `stage` | One per act, plus the pre-Denial Intro — six in total. The Intro is owned by Denial's `level`, which loads it first and swaps to Denial's own `stage` when the Intro's close trigger fires |
 | `section` | One continuous run of lines, entered by a trigger |
 | `line` | One rendered line of output, carrying its own hold duration |
 
@@ -864,11 +876,17 @@ Each act's `stage` plugs in its own state machine against a shared framework rat
 | Call | Behavior |
 |---|---|
 | `stage:section(lines)` | Extends the normal flow |
-| `stage:branch(lines)` | Appends a section **outside** the flow, reachable only when the match resolves — an ending cannot be walked into |
-| `stage:goto_section(i)` | Switches content mid-print, pushing the partial line into scrollback. This is how a game event interrupts a line |
+| `stage:branch(lines)` | Appends a section **outside** the flow, reachable only by an explicit jump — an ending cannot be walked into |
+| `stage:pool(lines)` | Appends a section outside the flow and registers it as one entry in the timed non-sequitur pool |
+| `stage:goto_section(i)` | Switches content mid-print, pushing the partial line into scrollback. This is how a game event interrupts a line. Also clears `idle` |
 | `stage:machine()` | Runs every frame before line advance and can watch any game state |
 | `stage:init()` | Called by `stage:reset()` on every act load, so per-act state starts clean |
+| `stage.idle` | The stage is silent. Two uses, one flag: **gated** before its opening game event has fired, and **resting** between pool firings. With a pool registered, reaching the end of any section rests instead of finishing |
 | `stage.on_complete` | Fires when a stage finishes. The act transition waits on the win/lose branch, so COM gets the last word before the game advances |
+
+A line is a bare string, or `{text, duration}` where it needs a hold other than the default. `stage:pool()` picks at random on each firing and never repeats the entry that fired immediately before. The rest timer is Timed – Med and is reset by any `goto_section()`, which is what makes a score checkpoint both interrupt a printing non-sequitur and restart the gap.
+
+**A level may own a pre-stage.** Denial's owns the Intro, loads it first, and swaps to Denial's own stage when the Intro's close trigger fires. The swap does not re-run `level:load()`, so the score, palette and config carry across — that is what lets the Intro hand the player's points to Denial as the spot. The pre-stage is dropped after it runs, so a rematch loads Denial's stage directly. `pong:configure()` runs **before** `stage:reset()` in `level:load()`, so a stage's `init()` can override config for its own duration.
 
 **`win_section` means the *player* wins.** `stage:resolve(w)` takes the raw winner id (`2` = player, `1` = COM) and the naming is the only thing carrying that meaning — wiring the branches to the opposite triggers is a silent failure that reads as authored lines being wrong.
 
