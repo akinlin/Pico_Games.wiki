@@ -930,11 +930,21 @@ All timers are frame-counted at 60 fps, never `time()`-based.
 
 ### Resource budget
 
+**The target is the PICO-8 BBS**, which distributes carts as `.p8.png`. That makes the
+compressed ceiling the one that decides how much COM gets to say, and it is measured, not
+estimated: export a `.p8.rom` and read the PXA header at `0x4300` — two bytes of
+decompressed length, then two bytes of compressed length. `0x8000 - 0x4300 = 15,616`.
+
+**Prose costs more per character than code does.** Measured marginally: engine code
+**0.26** compressed bytes per raw character, dialogue prose **0.62**. Code back-references
+well and English does not. Trimming the engine buys dialogue at well under one for one.
+
+
 | Resource | Ceiling | Notes |
 |---|---|---|
 | Code tokens | **8,192** | A whole string counts as **1 token**, so dialogue is nearly free here |
 | Characters | **65,535** | **This is the real constraint on dialogue volume** — every line of COM's script spends against it directly, and so does every character of engine code |
-| Compressed code | **15,616 bytes** | Only enforced for `.p8.png` / `.p8.rom` export — which is how the BBS distributes carts. **Measured 2026-08-04: 11,801 bytes, 75.6% used, with only Denial's dialogue written.** This binds long before the character ceiling does |
+| **Compressed code** | **15,616 bytes** | **The binding constraint.** Enforced on `.p8.png` / `.p8.rom`, which is the BBS format and therefore the release build. **Measured 2026-08-04: 11,801 bytes, 75.6% used**, of which the engine alone is 10,834 — 69% before a word of dialogue |
 | Sprites | 256 | The spritesheet is used as the phosphor frame buffer, not for art |
 | SFX / music | 64 / 64 | |
 | CPU | **139,810 cycles per frame** at 60 fps | |
