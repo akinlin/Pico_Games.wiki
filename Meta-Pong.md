@@ -749,7 +749,7 @@ Vertical and horizontal velocity come from two completely independent sources, e
 | 8–19 | 2 | 0.683 px/frame | **0.956** | 1.53 s |
 | ≥ 20 | 3 | 1.024 px/frame | **1.434** | 1.02 s |
 
-The counter saturates at 12 and resets to tier 1 whenever a point is scored or a new match begins. **Cross-court is the 88 px paddle-to-paddle separation, not the 128 px screen width** — timing wall-to-wall gives roughly 1.45× those figures and will look like a failure on correct code.
+The counter saturates at 20 and resets to tier 1 whenever a point is scored or a new match begins. **Cross-court is the 88 px paddle-to-paddle separation, not the 128 px screen width** — timing wall-to-wall gives roughly 1.45× those figures and will look like a failure on correct code.
 
 **The 1.4× multiplier is a playability decision, playtested rather than derived.** A single global `ball_scale` multiplies both the horizontal tiers and the vertical zone velocities, so the 42-vector model and every return angle carry over exactly — only the clock changes. The derived column stays on record because it is the derivation; 1.4 is a multiplier sitting on top of it.
 
