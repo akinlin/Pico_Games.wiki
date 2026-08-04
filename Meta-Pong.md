@@ -66,7 +66,7 @@ If the player wins Acceptance, COM's arc closes with a fourth-wall-breaking beat
 
 What varies is his **whiff rate**: roughly once in every twenty approaches he misjudges the ball and swings wide. The mistake is decided when the ball turns toward him and held for that whole approach, so it reads as a misjudgement rather than a stutter. This is COM's only concession, and it is the player's most reliable way to score.
 
-**The player's paddle is forgiving in two ways COM's is not.** It collides two pixels beyond each end while drawing and moving exactly as a six-pixel paddle does, and it still connects with a ball it sweeps onto just after that ball has slipped past it. Volleys last longer, which is the point: the player is reading the console while playing, and rallies are what give the dialogue room. A ball caught by the invisible extension returns as a rim hit, since return angle is still read off the visible face. Both are per-side settings, both are zero for COM, and the details are in Tech Design → [Paddle response](#paddle-response).
+**The player's paddle is forgiving in three ways COM's is not, and none of them are visible.** It is two pixels taller than it looks, it collides two pixels beyond each end of *that*, and it still connects with a ball it sweeps onto just after that ball has slipped past it. Both paddles draw as the same 6 px sprite. Volleys last longer, which is the point: the player is reading the console while playing, and rallies are what give the dialogue room. A ball caught by the invisible extension returns as a rim hit, since return angle is still read off the visible face. Both are per-side settings, both are zero for COM, and the details are in Tech Design → [Paddle response](#paddle-response).
 
 #### Player controls
 
@@ -689,7 +689,8 @@ On entering `level` from `attract`, `level_index` is set to one past the last **
 
 | Axis | Field | Default | Example use |
 |---|---|---|---|
-| Paddle size | `paddle_height` `{com,player}` | `{6,8}` | The player's paddle is two pixels taller than COM's. Bargaining: longer still |
+| Paddle size | `paddle_height` `{com,player}` — the **collidable** height, and what the eight zones divide | `{6,8}` | The player's paddle is two pixels taller than COM's. Bargaining: longer still |
+| Paddle sprite | `paddle_draw` `{com,player}` — drawn height, centred on the collidable one | `{6,6}` | The player's advantage is invisible: 8 px of paddle behind a 6 px sprite |
 | Paddle reach | `paddle_pad` `{com,player}` — pixels of **invisible** collision added to each end | `{0,2}` | The player's standing advantage; longer rallies leave room for dialogue |
 | Late save | `paddle_catch` `{com,player}` — pixels past the face within which a paddle sweeping onto an already-passed ball still takes the hit | `{0,3}` | The player's second advantage; recovers the overlap case segment collision drops |
 | Paddle motion | `paddle_accel`, `paddle_max_speed` `{com,player}` | `{0.08,0.3}`, `{2.5,3}` | Anger: faster paddles. Bargaining: slower COM paddle |
@@ -745,11 +746,11 @@ Vertical and horizontal velocity come from two completely independent sources, e
 
 | Rally hit count | Tier | Derived from hardware | Shipped (× 1.4) | Cross-court |
 |---|---|---|---|---|
-| < 8 | 1 | 0.341 px/frame | **0.477** | 3.07 s |
-| 8–19 | 2 | 0.683 px/frame | **0.956** | 1.53 s |
-| ≥ 20 | 3 | 1.024 px/frame | **1.434** | 1.02 s |
+| < 6 | 1 | 0.341 px/frame | **0.477** | 3.07 s |
+| 6–15 | 2 | 0.683 px/frame | **0.956** | 1.53 s |
+| ≥ 16 | 3 | 1.024 px/frame | **1.434** | 1.02 s |
 
-The counter saturates at 20 and resets to tier 1 whenever a point is scored or a new match begins. **Cross-court is the 88 px paddle-to-paddle separation, not the 128 px screen width** — timing wall-to-wall gives roughly 1.45× those figures and will look like a failure on correct code.
+The counter saturates at 16 and resets to tier 1 whenever a point is scored or a new match begins. **Cross-court is the 88 px paddle-to-paddle separation, not the 128 px screen width** — timing wall-to-wall gives roughly 1.45× those figures and will look like a failure on correct code.
 
 **The 1.4× multiplier is a playability decision, playtested rather than derived.** A single global `ball_scale` multiplies both the horizontal tiers and the vertical zone velocities, so the 42-vector model and every return angle carry over exactly — only the clock changes. The derived column stays on record because it is the derivation; 1.4 is a multiplier sitting on top of it.
 
@@ -834,7 +835,7 @@ The rescue synthesises the same contact the intercept would have produced, so th
 
 | Component | Behavior |
 |---|---|
-| Difficulty | One setting for the whole game: **42** frames of reaction delay, **25** px of aiming error scaled by how far the ball still has to travel. It does not vary by act or respond to the score |
+| Difficulty | One setting for the whole game: **48** frames of reaction delay, **30** px of aiming error scaled by how far the ball still has to travel. It does not vary by act or respond to the score |
 | Whiff | `AI_WHIFF` chance per approach of aiming `AI_WHIFF_OFF` pixels wide, sign chosen at random. Rolled once when the ball turns toward COM and held for that whole approach, so the mistake is a misjudgement rather than a stutter |
 | Targeting | Solves the ball's intercept height algebraically against the paddle face and reflects it off the top/bottom bounds, rather than tracking the ball live. Re-predicts only when the ball changes direction or the tier's reaction delay has elapsed. Aim is jittered by the tier's error scaled by how far the ball still has to travel, so COM converges as the ball approaches |
 | Scope | Tracks `balls[1]` only, and idles the paddle whenever that ball is moving away or is in serve delay |
