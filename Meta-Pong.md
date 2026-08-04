@@ -4,7 +4,7 @@ The original idea was to pick a simple game that I could create with PICO-8 and 
 
 This page is organized into three parts: **Game Design** (the settled design, story and player experience), **Tech Design** (how it gets built — rendering, sound, physics, and translating real Pong hardware into Lua/PICO-8), and **Reference Materials** (historical and hardware source material that feeds the other two sections).
 
-**This page records settled decisions and shipped implementation only.** Build status, open questions, ideas not yet taken and anything superseded live in [GitHub issues](https://github.com/akinlin/Pico_Games/issues) and `docs/BUILD-PLAN.md` — never here.
+**This page records settled decisions and shipped implementation only.** Build status, open questions, ideas not yet taken and anything superseded live in [GitHub issues](https://github.com/akinlin/Pico_Games/issues) — never here.
 
 > **A note on AI use:** The concept, game design, art, sound, and dialogue for Meta Pong are all created by the author. This wiki's documentation and the game's code are developed with AI assistance.
 
