@@ -62,9 +62,11 @@ If the player wins Acceptance, COM's arc closes with a fourth-wall-breaking beat
 
 #### How COM plays — fairness as a story mechanic
 
-COM's AI difficulty is not one setting. Through Denial, Anger, Bargaining, and Depression, COM's skill **self-balances against the score** — he weakens as he pulls ahead and sharpens as he falls behind, quietly keeping the match close. In **Acceptance he stops doing this** and holds a single fixed skill level for the whole match.
+**COM holds one skill level for the whole game** — competitive but not perfect. He does not adjust to the score, and no act makes him sharper or weaker than another.
 
-This is the mechanical expression of COM's arc. Every act up to the ending has COM adjusting himself in response to the player; acceptance is the act where he stops. The player will likely never name it, but the ending plays fair in fact, not just in dialogue.
+What varies is his **whiff rate**: roughly once in every twenty approaches he misjudges the ball and swings wide. The mistake is decided when the ball turns toward him and held for that whole approach, so it reads as a misjudgement rather than a stutter. This is COM's only concession, and it is the player's most reliable way to score.
+
+**The player's paddle reaches further than it looks.** It collides two pixels beyond each end while drawing and moving exactly as a six-pixel paddle does — the volleys last longer, which is the point: the player is reading the console while playing, and rallies are what give the dialogue room. A ball caught by the invisible extension returns as a rim hit, since return angle is still read off the visible face. See Tech Design → [Paddle response](#paddle-response).
 
 #### Player controls
 
@@ -82,11 +84,11 @@ The player is booting a fictional machine and starting the Pong cart on it. Ever
 
 **Any button starts play.** `> run game` types, and the machine sets up what looks like a standard 2-player match — but **the second paddle is unmanned and never moves.** The player scores freely against an opponent that isn't there, and nothing acknowledges that this is unusual.
 
-This opening stretch has **no dialogue** (gameplay sound effects play as normal). **Only the player's score moves** — a ball the player misses simply re-serves, because there is nobody on the other side to award the point to. When the player's own score reaches **2**, COM makes contact for the first time over the console.
+This opening stretch has **no dialogue** (gameplay sound effects play as normal). **The score counts normally** — COM's paddle is dead, but a ball the player misses still exits their side and still scores for COM. Losing the act outright during the Intro is possible, if unlikely; the resolution is held until the Intro closes so the reveal is never cut off mid-sentence. When the player's own score reaches **2**, COM makes contact for the first time over the console.
 
 The conversation is entirely one-sided — no player response mechanism exists. The player goes on playing the dead paddle throughout it, and goes on scoring. **COM takes control of the second paddle when the sequence closes** — the paddle simply starts moving, with no announcement.
 
-**The score is not reset.** Whatever the player ran up during the Intro stands, and COM opens Denial by spotting them those points — the counted match starts at the player's Intro score to nil. There is no ceiling on it: **the Intro's length is the only thing that sets the size of the spot**, which makes line count the tuning knob and deliberately shortens the replica match that follows. Past about ten the act resolves on the first counted point.
+**The score is not reset.** Whatever both sides ran up during the Intro stands, and COM opens Denial by spotting the player the points they carried in. Usually that means the player starts ahead; if they missed enough that COM is level or ahead, that stands too. There is no ceiling on it: **the Intro's length is the only thing that sets the size of the spot**, which makes line count the tuning knob and deliberately shortens the replica match that follows. Past about ten the act resolves on the first counted point.
 
 **The Intro plays once per run.** Losing Denial and starting again loads Denial directly — COM's paddle is live from the first serve, the match starts 0–0, and there is no spot.
 
@@ -108,11 +110,11 @@ The completion checkpoint records the game as finished. Pressing start from then
 
 | Act | Gameplay identity | Nickname | Transition trigger |
 |---|---|---|---|
-| **Denial** | Exact arcade replica after the opening reveal: 8-zone paddle returning 7 distinct angles, three-tier speed-up at the 4th and 12th volley, race to 11 — opened by COM spotting the player everything they scored during the Intro. | *(none — matches original hardware)* | Player wins → Anger. COM wins → back to attract, same act resumes without the Intro. |
+| **Denial** | Exact arcade replica after the opening reveal: 8-zone paddle returning 7 distinct angles, three-tier speed-up at the 4th and 12th volley, race to 11 — opened by COM spotting the player the points they carried out of the Intro. | *(none — matches original hardware)* | Player wins → Anger. COM wins → back to attract, same act resumes without the Intro. |
 | **Anger** | Shared "intercept incoming ball(s)" microgame across three escalating tests (1 ball → 2 offset balls → many-ball swarm), reconfigured rather than rebuilt each time. Race to 11, cumulative across tests. | DUM | Player wins → Bargaining. COM wins → full 3-test sequence restarts. |
 | **Bargaining** | Player makes 3 pre-match choices (paddle-position select + button confirm), then plays to 11 under the chosen rules (sudden death replaces race-to-11 if selected). Needs the most custom code of any act. | SKR | Player wins → Depression. COM wins → redo choices. |
 | **Depression** | Deliberately player-favoring: first to 5 wins for the player, first to 11 for COM (asymmetric). Ball randomly uses one of two easy-to-hit behaviors per serve. | WHR | Player reaches 5 → COM's realization dialogue plays (gameplay continues scorelessly in background) → Acceptance. COM reaches 11 first → loop. |
-| **Acceptance** | Played straight — fair race to 11, no modifiers, COM at a fixed skill level, minimal dialogue. | PLR *(until win)* | Player wins → creates custom name (becomes permanent completion badge). COM wins → loop. |
+| **Acceptance** | Played straight — fair race to 11, no modifiers, minimal dialogue. | PLR *(until win)* | Player wins → creates custom name (becomes permanent completion badge). COM wins → loop. |
 
 Every loop above routes through attract, per [Winning and losing an act](#winning-and-losing-an-act).
 
@@ -124,8 +126,7 @@ Every loop above routes through attract, per [Winning and losing an act](#winnin
 
 - Palette: the machine's own — BG black (`0`), paddles, ball and score all white (`7`). Denial takes no override; it is what the console boots into.
 - Gameplay: exact 1972 replica ruleset — full standard match, race to 11. Return angle is determined solely by which of the paddle's **eight zones** the ball strikes and which of the three speed tiers the rally has reached, giving **seven distinct return velocities** with a flat horizontal band two zones wide at the paddle's center. There is no spin and no other modifier.
-- **The starting score is the spot.** Reached from the Intro, the match opens at the player's Intro score to nil rather than 0–0; reached as a rematch after a loss, it opens 0–0. COM's win threshold is 11 either way, so the spot is the whole of the shortening.
-- COM's skill self-balances against the score, but **the spot does not feed that calculation** — otherwise COM would open the act near his sharpest tier and play the spot straight back off the player. Same protection Bargaining's head start gets, from the other side; see Tech Design → [Architecture](#architecture).
+- **The starting score is the spot.** Reached from the Intro, the match opens on whatever both sides carried out of it rather than 0–0; reached as a rematch after a loss, it opens 0–0. COM's win threshold is 11 either way, so the spot is the whole of the shortening.
 - Nickname UI: absent — matches the original hardware (no name display existed), reinforcing that nothing seems unusual yet.
 
 **Dialogue**
@@ -149,7 +150,6 @@ Every loop above routes through attract, per [Winning and losing an act](#winnin
 - Nickname this act: **DUM**.
 - Paddle speed increased vs. Denial. Balls are **pinned to speed tier 3** rather than climbing through the rally tiers — COM is throwing his fastest shots from the first frame. Ball count and spawn positions are configurable: the same knob set across all three tests.
 - **Scoring model is intercept, not rally:** a paddle contact immediately resolves the point rather than continuing a volley.
-- COM's skill self-balances against the score.
 - Nickname UI present, upper-left (COM) / upper-right (player) corners — each label sits above its own paddle.
 
 **Narrative framing** — see COM's Arc, above (proving superiority through power).
@@ -173,7 +173,7 @@ Every loop above routes through attract, per [Winning and losing an act](#winnin
 
 - Palette: BG green (`3`), both paddles yellow (`10`), score/nickname bright green (`11`), ball white (`7`).
 - Nickname this act: **SKR**.
-- COM's skill self-balances against the score, but a head start selected below does **not** feed that calculation — otherwise spotting COM 10 points would drop him straight to his weakest setting for the whole act, turning a handicap the player accepted into a walkover.
+- A head start selected below changes the score only. COM's skill is fixed and does not respond to it.
 
 **Highest code cost of any act:** unlike Denial and Anger, Bargaining carries a pre-match choice system that exists nowhere else in the game. This is a deliberate exception to the engine-footprint priority.
 
@@ -197,7 +197,6 @@ Every loop above routes through attract, per [Winning and losing an act](#winnin
 
 - Palette: BG dark blue (`1`), both paddles gray (`5`), score/nickname light blue (`12`), ball white (`7`) — the act is designed to be the easiest to score in, so the ball stays maximally legible.
 - Nickname this act: **WHR**.
-- COM's skill self-balances against the score.
 - Ball behavior — deliberately tilted to make scoring easy for the player. Two mechanics are in play: (a) the ball approaches very slowly then rebounds fast off the player's paddle; (b) the ball actively seeks/homes toward the player's paddle. **Each new serve randomly selects one** and keeps it until the next serve.
 
 **Narrative framing** — see COM's Arc, above (COM stops caring, confirms his fear of deserving to be shelved).
@@ -217,7 +216,6 @@ Every loop above routes through attract, per [Winning and losing an act](#winnin
 
 - Palette: BG gray (`5`), both paddles light gray (`6`), score orange (`9`), ball white (`7`). Nickname text also orange, same as score.
 - Nickname during play (before the win/custom-name moment): **PLR**.
-- **COM holds a single fixed skill level** — the score-based self-balancing used in every previous act is switched off. See [How COM plays](#how-com-plays--fairness-as-a-story-mechanic).
 
 **Narrative framing** — see COM's Arc and Resolution, above.
 
@@ -290,24 +288,25 @@ A stage may also hold a **pool** — Sections outside the normal flow that fire 
 - Open trigger: Game event — "player's score reaches 2 in the opening match, played against an unmanned paddle"
 - Lines: author-written; default line-advance trigger (Timed – Short) applies unless a specific line needs a called-out beat. The player keeps playing and keeps scoring for the whole Section, and **the line count is what sets the size of the spot** — this Section is the tuning knob for how short the Denial match that follows is.
 - Close trigger: Timed – Med (a beat after the last line finishes, giving the moment room to land)
-- **Close effect:** COM assumes control of the second paddle, with no announcement, and the counted Denial match begins. The score is **not** reset — the player keeps their Intro points, COM starts at 0, and that lead is the spot Denial's lead-in Section talks about.
+- **Close effect:** COM assumes control of the second paddle, with no announcement, and the counted Denial match begins. The score is **not** reset — both sides keep what the Intro left them, and that is the spot Denial's lead-in Section talks about.
 - Plays **once per run.** A Denial rematch after a loss loads Denial's stage directly.
 
 **Stage: Denial (main match, opened by the Intro's spot or at 0–0 on a rematch)**
 
-- **Lead-in:** Game event — "Denial's stage opens from the Intro." Single fixed Section, no variants. COM spots the player the points they scored against the unmanned paddle and sets the tone for how good he thinks he is. **Skipped on a rematch**, which has no Intro and therefore no spot to explain.
+- **Lead-in:** Game event — "Denial's stage opens from the Intro." Single fixed Section, no variants. COM is now at the paddle, spots the player the points they carried in, and sets the tone for how good he thinks he is. **Skipped on a rematch**, which has no Intro and therefore no spot to explain.
 
-Score-checkpoint Sections — each checkpoint fires once (whichever side reaches it first), branching into a player-reached-it-first variant or a COM-reached-it-first variant. A checkpoint at or below the spotted starting score is treated as already fired: the player cannot be told they have "reached" a number they opened above.
+Score-checkpoint Sections — each fires once, on whichever side reaches it first, and plays the **same Section either way**. A checkpoint at or below the starting score is treated as already fired: the player cannot be told they have "reached" a number they opened above.
 
-- **Checkpoint 7:** Game event — "first side reaches 7 points." Two variants: player-reached-7-first / COM-reached-7-first.
-- **Checkpoint 10:** Game event — "first side reaches 10 points." Two variants: player-reached-10-first / COM-reached-10-first.
-- **Checkpoint 11 (stage-ending):** Game event — "first side reaches 11 points." Two variants:
+- **Checkpoint 7:** Game event — "first side reaches 7 points."
+- **Checkpoint 10:** Game event — "first side reaches 10 points."
+- **Checkpoint 11 (stage-ending):** Game event — "first side reaches 11 points." Two variants, because the outcomes differ:
   - Player reaches 11 first → win beat, stage ends, transitions to Anger.
   - COM reaches 11 first → win beat (thanks player, offers rematch), stage ends, returns to attract.
 
 Timed non-sequitur pool (fills the gaps between score checkpoints):
 
-- Trigger: Timed – Med, recurring throughout the match independent of score. A score checkpoint firing resets this timer.
+- Trigger: a fresh random gap between **4× and 10× Timed – Med** (6–15 s) is drawn after each firing, so the rhythm never settles into a beat. Recurring throughout the match, independent of score; a score checkpoint firing resets it.
+- **A blank row is pushed ahead of each firing**, separating the thought from whatever preceded it.
 - Each firing randomly selects one Section from an author-written pool, never repeating the entry that fired immediately before it. Content is boastful facts and asides continuing COM's denial-of-his-own-insecurities throughline — he has been in the circuitry since 1972 and would like the player to know it. The pool exists so loop-replays don't feel identical.
 - Interrupt behavior: if a non-sequitur Section is actively printing when a score checkpoint fires, it simply stops printing mid-output and the score-checkpoint Section starts printing in its place.
 
@@ -461,7 +460,6 @@ class pong {
   +attract
   +winner = 0 none, 1 com, 2 player
   +pending = ball awaiting an intercept score
-  +com_handicap
   +configure(cfg)
   +start_match()
   +set_attract(on)
@@ -482,14 +480,14 @@ class pong {
 }
 
 class cfg {
-  +paddle_height, paddle_accel, paddle_max_speed
+  +paddle_height, paddle_pad, paddle_accel, paddle_max_speed
   +ball_count, ball_mode, ball_mode_pool
   +speed_tier_pin
   +win_score, sudden_death
   +scoring_model, scoring_enabled
   +score_multiplier_com, initial_score_com
   +com_serves_every_point
-  +ai_enabled, ai_mode, ai_tier
+  +ai_enabled
   +palette, phosphor_mode, nickname
   +cli_rate
 }
@@ -691,6 +689,7 @@ On entering `level` from `attract`, `level_index` is set to one past the last **
 | Axis | Field | Default | Example use |
 |---|---|---|---|
 | Paddle size | `paddle_height` `{com,player}` | `{6,6}` | Bargaining: longer player paddle |
+| Paddle reach | `paddle_pad` `{com,player}` — pixels of **invisible** collision added to each end | `{0,2}` | The player's standing advantage; longer rallies leave room for dialogue |
 | Paddle motion | `paddle_accel`, `paddle_max_speed` `{com,player}` | `{0.08,0.3}`, `{2.5,3}` | Anger: faster paddles. Bargaining: slower COM paddle |
 | Ball count | `ball_count` | `1` | Anger: 1 → 2 → swarm |
 | Ball behavior | `ball_mode` (`replica`/`slow_fast`/`homing`), `ball_mode_pool` | `replica`, none | Depression: pool of both, one drawn per serve |
@@ -698,15 +697,13 @@ On entering `level` from `attract`, `level_index` is set to one past the last **
 | Win condition | `win_score` `{com,player}`, `sudden_death` | `{11,11}`, `false` | Depression: `{11,5}`. Bargaining: sudden death |
 | Scoring | `scoring_model` (`rally`/`intercept`), `score_multiplier_com`, `initial_score_com`, `scoring_enabled` | `rally`, `1`, `0`, `true` | Anger: `intercept` — a paddle contact resolves the point. Bargaining: 3× COM points, 10-point head start. Depression: scoring off during the closing dialogue |
 | Serve | `com_serves_every_point` | `false` | Bargaining choice 3 |
-| AI | `ai_enabled`, `ai_mode` (`self_balancing`/`fixed`), `ai_tier` | `true`, `self_balancing`, `9` | The Intro stage switches it **off** for its own duration and back on at its close — the unmanned opening is the exception, so the default is a live COM. Acceptance: `fixed`. Depression closing: off |
+| AI | `ai_enabled` | `true` | The Intro stage switches it **off** for its own duration and back on at its close — the unmanned opening is the exception, so the default is a live COM. Depression closing: off |
 | Rendering | `palette`, `nickname`, `phosphor_mode` | `1`, none, `true` | Per-act colors and labels |
 | Console | `cli_rate` — frames per character | `2` (~30 cps) | Per-act reveal speed |
 
 **If an act needs behavior no axis expresses, add an axis — do not special-case the engine.** That rule is the reason there is still one engine.
 
-`initial_score_com` also sets `com_handicap`, which is subtracted from the score differential before the self-balancing AI reads it. Without it, spotting COM 10 points would pin him to his weakest tier for the entire act.
-
-**The same knob covers the mirror case.** Denial's Intro hands the player a lead, so its close sets `com_handicap` to the negative of the player's score. Without it COM would open Denial several points down, sit near his *sharpest* tier until he caught up, and play the spot straight back off the player — cancelling the one thing that shortens the act. A handicap either side of the match must be declared here or the AI reads it as a real deficit.
+`initial_score_com` sets the starting score and nothing else. COM's skill does not read the score, so a head start on either side needs no compensating handicap.
 
 **Persistence.** Two values survive across sessions, via `cartdata("metapong_1972_1")`:
 
@@ -817,18 +814,20 @@ Shipped values: **player `paddle_accel = 0.3`, `paddle_max_speed = 3`**; COM `0.
 
 The paddle must also be able to cross the 90 px field inside a tier-3 flight (61 frames). It does, in 35 — a 1.75× margin.
 
+**The player's paddle collides two pixels beyond each end** (`paddle_pad = {0,2}`), invisibly. This is a deliberate, symmetric exception to the rule that a wall's logical size is its drawn size, and it is confined to the collision segment: `paddle.y` remains the visible top for drawing, for movement clamping and for zone selection, and only `ball_intercept()` expands the face it tests against. The eight zones therefore still divide the visible six pixels, and a ball caught by the extension clamps to zone 1 or 8 — it returns as a rim hit, at the steepest angle the model produces. **The 42-vector model is untouched by this**; if the pad is ever folded into `paddle_height` instead, the zone bands widen to 1.25 px and every return angle changes.
+
 **Paddle speed is coupled to ball speed.** Both values scale linearly with `ball_scale`, calibrated at `BALL_CAL = 1.4`, holding R and T invariant at any ball speed. This is a tuning device: it keys off `ball_scale`, **not** off the rally tier, and is inert at the default. Deliberately not tier-reactive — a tier change alters only horizontal speed, so the ball's vertical speed and therefore the paddle's tracking requirement are identical at every tier, and coupling to tier would cancel the difficulty ramp. **If `1.4` is ever folded into the speed tables, `BALL_CAL` must become 1 in the same change**, or the paddle silently drops to 2.14 / 0.21.
 
 #### AI
 
 | Component | Behavior |
 |---|---|
-| Difficulty tiers | 17 discrete tiers, each pairing a reaction delay in frames with an aiming error in pixels — from `{12, 1}` (sharpest) to `{108, 80}` (weakest) |
-| Tier selection | `self_balancing` indexes the tier as `9 + ((COM score − handicap) − player score)`, clamped to the table, so COM weakens as he pulls ahead and sharpens as he falls behind. Tier 9 is the tied setting. `fixed` holds `ai_tier` for the whole match |
+| Difficulty | One setting for the whole game: `AI_DELAY` frames of reaction delay and `AI_ERR` pixels of aiming error. It does not vary by act or respond to the score |
+| Whiff | `AI_WHIFF` chance per approach of aiming `AI_WHIFF_OFF` pixels wide, sign chosen at random. Rolled once when the ball turns toward COM and held for that whole approach, so the mistake is a misjudgement rather than a stutter |
 | Targeting | Solves the ball's intercept height algebraically against the paddle face and reflects it off the top/bottom bounds, rather than tracking the ball live. Re-predicts only when the ball changes direction or the tier's reaction delay has elapsed. Aim is jittered by the tier's error scaled by how far the ball still has to travel, so COM converges as the ball approaches |
 | Scope | Tracks `balls[1]` only, and idles the paddle whenever that ball is moving away or is in serve delay |
 
-Acceptance is the only act that uses `fixed` mode. See Game Design → [How COM plays](#how-com-plays--fairness-as-a-story-mechanic).
+See Game Design → [How COM plays](#how-com-plays--fairness-as-a-story-mechanic).
 
 #### Visual treatment
 
