@@ -416,6 +416,249 @@ The original picture sits slightly left of true center (visual center H≈267 ag
 
 ### Architecture
 
+**The object model.** Every object the cart instantiates, and what owns what:
+
+```mermaid
+classDiagram
+
+class game_manager {
+  +state = attract or level
+  +levels = the five acts
+  +level_index = 1..5
+  +resolving
+  +booting
+  +input_lock
+  +change_state(s)
+  +start_level()
+  +update()
+  +check_result()
+  +resolve(w)
+  +to_attract()
+  +draw()
+}
+
+class level {
+  +stage
+  +pong
+  +textbox = the term
+  +load()
+  +update()
+  +draw()
+}
+
+class pong {
+  +cfg
+  +attract
+  +winner = 0 none, 1 com, 2 player
+  +pending = ball awaiting an intercept score
+  +com_handicap
+  +configure(cfg)
+  +start_match()
+  +set_attract(on)
+  +update_game_state()
+  +update_ball(b)
+  +update_serve(b)
+  +score_point(b, who)
+  +check_win()
+  +run_ai(b)
+  +predict(b)
+  +speed_tier(hits)
+  +ai_level()
+  +contact_zone(cy, py)$
+  +ball_intercept(ball, wall, nx, ny)$
+  +intercept(x1, y1, x2, y2, x3, y3, x4, y4, d)$
+  +draw_board()$
+  +draw_balls()$
+}
+
+class cfg {
+  +paddle_height, paddle_accel, paddle_max_speed
+  +ball_count, ball_mode, ball_mode_pool
+  +speed_tier_pin
+  +win_score, sudden_death
+  +scoring_model, scoring_enabled
+  +score_multiplier_com, initial_score_com
+  +com_serves_every_point
+  +ai_enabled, ai_mode, ai_tier
+  +palette, phosphor_mode, nickname
+  +cli_rate
+}
+
+class wall {
+  +x, y, width, height
+  +color, visible
+  +collsion
+  +collsionpt
+  +drawf(a)
+}
+
+class paddle {
+  +side = 1 com, 2 player
+  +dir, v
+  +miny, maxy
+  +prediction = com only
+}
+
+class ball {
+  +x, y = center, fixed point
+  +dx, dy
+  +radius = 1
+  +hits = 0..12
+  +serving = frames left
+  +mode = replica, slow_fast, homing
+}
+
+class hud {
+  +p1_score, p2_score
+  +p1_x = 42, p2_x = 87, inner edges
+  +nick
+}
+
+class net {
+  +x = 64
+  +drawnet()
+}
+
+class AI_LEVELS {
+  +17 tiers, 9 = evenly matched
+  +1 = frames before re-predicting
+  +2 = aim error in pixels
+}
+
+class stage {
+  +title
+  +sections
+  +index, li, t, said
+  +flow_end, complete, stop_at_end
+  +win_section = branch index, player won
+  +lose_section = branch index, com won
+  +on_complete
+  +section(lines)
+  +branch(lines)
+  +goto_section(i)
+  +advance()
+  +finish()
+  +reset()
+  +resolve(w)
+  +update(tb)
+  +init() per act hook
+  +machine() per act hook
+}
+
+class section {
+  +lines
+}
+
+class line {
+  +text
+  +dur = 45, 90 or 180 frames
+}
+
+class term {
+  +x = 0, y = 96
+  +rows, vo = four scrollback rows
+  +queue, src, cur, i, t
+  +v = V_COM or V_CLI
+  +rate = frames per character
+  +say(s, v, instant)
+  +clear()
+  +push(row, v)
+  +update()
+  +draw()
+  +done()
+}
+
+class cli {
+  +s = active script
+  +i, t, cb
+  +cli_run(s, cb)$
+  +cli_busy()$
+  +cli_update()$
+}
+
+class nament {
+  +active
+  +idx = three alphabet indices
+  +cur = 1..3
+  +start()
+  +update()
+  +draw()
+}
+
+class crt {
+  +phase, st = scanline crawl
+  +ty, tw = tear position and wait
+  +phos = phosphor on
+  +cpu = debug readout
+  +set_palette(n)$
+  +set_scanlines()$
+  +update_crt()$
+  +apply_tear()$
+}
+
+class timers {
+  +add_timer(d, e)$
+  +update_timers()$
+}
+
+class cartdata {
+  +cd_init()$
+  +cd_checkpoint()$
+  +cd_save_checkpoint(n)$
+  +cd_name()$
+  +cd_save_name(a, b, c)$
+  +cd_reset()$
+}
+
+game_manager "1" o-- "5" level : levels, chosen by level_index
+game_manager ..> cartdata : writes the checkpoint on a win
+game_manager ..> cli : boot, attract and start scripts
+game_manager ..> nament : starts it after Acceptance
+game_manager ..> timers
+
+level --> stage : from stages[n], reset on load
+level --> pong : the one shared engine
+level --> term : the one shared console
+level ..> cfg : applies ACT_CONFIGS at level_index
+
+pong *-- cfg
+pong *-- "1..n" ball
+pong *-- "6" wall : walls
+pong *-- hud
+pong *-- net
+pong ..> AI_LEVELS : ai_level() picks a tier
+wall <|-- paddle : player1, player2
+
+stage "1" *-- "1..n" section
+section "1" *-- "1..n" line
+stage ..> term : speaks in V_COM
+cli ..> term : types in V_CLI
+nament ..> cartdata : saves the name
+nament ..> cli : runs the completion beat
+```
+
+Five relationships the diagram exists to settle, because they are the ones that get
+misremembered:
+
+- **`level` owns both a `pong` and a `stage`, and runs them concurrently.** The stage is not
+  a child of the engine — `level:update()` ticks the stage, then the match.
+- **One `pong` and one `term` serve every act.** `_init()` builds a single engine and a
+  single console and hands the same pair to all five `level`s. What varies per act is the
+  config pushed through `pong:configure()` on load, not the instance. A level owns its stage
+  outright and shares the engine.
+- **The config is a flat axis table, not a class hierarchy** — `DEFAULT_CFG` merged with
+  `ACT_CONFIGS[n]`. There are no per-act engine subclasses, and adding one is the failure
+  this model exists to prevent.
+- **Denial's `level` owns two stages.** The Intro plays first and is swapped out when its
+  close trigger fires.
+- **`win_section` and `lose_section` hold section *indices*** returned by `branch()`, not
+  section objects — and `win_section` means the **player** won.
+
+The engine's working data — `walls`, `balls`, `net`, `hud`, `player1`, `player2` — lives in
+globals created by `pong:init_*`, not as fields on the instance; only `cfg` and the current
+match's flags are carried on `pong` itself. Likewise `gm.level` is a metatable alias for
+`gm.levels[gm.level_index]`, not a stored field.
+
 **Top-level states — there are two, and only two:**
 
 | State | Entered from | Behavior | Exits to |
@@ -895,6 +1138,6 @@ Ordered by technical authority:
 
 ### Development references
 
-- **Class diagram:** [Game Class Relationships](https://drive.google.com/file/d/10m8-LnTl3KZsYhIZ8uv-d-73zMB_cP55/view?usp=sharing)
+- **Class diagram:** [Tech Design → Architecture](#architecture) — kept on this page as Mermaid, so it changes in the same edit as the design it describes.
 - **PICO-8 documentation:** [manual](https://www.lexaloffle.com/dl/docs/pico-8_manual.html) · [changelog](https://www.lexaloffle.com/dl/docs/pico-8_changelog.txt) · [PICO-8 Wiki memory map](https://pico8wiki.com/index.php?title=Memory)
 - **Helpful development and math guides:** [Javascript Pong Tutorial](https://codeincomplete.com/articles/javascript-pong/) · [Machine Specs](https://www.arcade-history.com/?n=pong&page=detail&id=2007)
