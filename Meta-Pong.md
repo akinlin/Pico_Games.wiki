@@ -2,9 +2,13 @@ Meta Pong is a Pong copy that adds a narrative AI and new types of gameplay.
 
 The original idea was to pick a simple game that I could create with PICO-8 and launch as a solo developer. I chose to make the original 1972 Pong arcade machine. I wanted to see how close I could get to replicating the original experience, but since it is only a two player game I would also need to add an AI as the COM player. Adding this would mean it wouldn't be an exact replica, and I didn't want to force people to have to team-up just to play the game. I decided to lean into the AI aspect and give it a personality and a narration story. Abandoning the original idea also allowed for expanded game play mechanics to make the game more fun and give the AI something to do other than just batting at the player.
 
-This wiki is organized into three parts: **Game Design** (the settled design/story/player-experience outline), **Tech Design** (how it gets built — rendering, sound, physics, and translating real Pong hardware into Lua/PICO-8), and **Reference Materials** (historical and hardware source material that feeds the other two sections).
+This page is organized into three parts: **Game Design** (the settled design, story and player experience), **Tech Design** (how it gets built — rendering, sound, physics, and translating real Pong hardware into Lua/PICO-8), and **Reference Materials** (historical and hardware source material that feeds the other two sections).
+
+**This page records settled decisions and shipped implementation only.** Build status, open questions, ideas not yet taken and anything superseded live in [GitHub issues](https://github.com/akinlin/Pico_Games/issues) and `docs/BUILD-PLAN.md` — never here.
 
 > **A note on AI use:** The concept, game design, art, sound, and dialogue for Meta Pong are all created by the author. This wiki's documentation and the game's code are developed with AI assistance.
+
+---
 
 ---
 
@@ -45,8 +49,8 @@ If the player wins Acceptance, COM's arc closes with a fourth-wall-breaking beat
 #### Characterization notes
 
 - COM assigns the player a nickname in every act except Denial, where none is displayed: **DUM** in Anger, **SKR** in Bargaining, **WHR** in Depression, and **PLR** in Acceptance. Winning Acceptance replaces all of them with a name the player chooses.
-- COM's own displayed name never changes.
-- All of COM's dialogue is author-written, not AI-generated — the Dialogue Trigger Catalog (below) defines *where* dialogue slots live, not their content.
+- **COM's own displayed name never changes**, and it is displayed: from Anger onward the screen carries `COM` above COM's paddle and the assigned nickname above the player's. Both labels appear together or not at all — Denial shows neither, which preserves the reveal.
+- All of COM's dialogue is author-written, not AI-generated — the [Dialogue Trigger Catalog](#dialogue-trigger-catalog) defines *where* dialogue slots live, not their content.
 
 ### Stages: The Five Acts
 
@@ -66,38 +70,58 @@ This is the mechanical expression of COM's arc. Every act up to the ending has C
 
 The player's paddle is moved with the up/down buttons and **accelerates while held**, easing in from rest toward a maximum speed rather than snapping to full speed instantly.
 
-This is a deliberate divergence from the original machine, which used an analog knob — absolute position, instantaneous, no inertia at all. Reproducing that faithfully on PICO-8 would require mouse input, which is unavailable on handhelds and flags a warning on the BBS. Momentum-based buttons give a closer *felt* approximation of a physical control than fixed-speed buttons do, and cost nothing in cart space that would otherwise go to dialogue. Acceleration curve and maximum speed are tuned in playtesting.
+This is a deliberate divergence from the original machine, which used an analog knob — absolute position, instantaneous, no inertia at all. Reproducing that faithfully on PICO-8 would require mouse input, which is unavailable on handhelds and flags a warning on the BBS. Momentum-based buttons give a closer *felt* approximation of a physical control than fixed-speed buttons do, and cost nothing in cart space that would otherwise go to dialogue. The shipped values and the two ratios that govern how they feel are in Tech Design → [Paddle response](#paddle-response).
 
-**Boot / attract-mode → Denial's opening reveal**
+#### Boot, attract and the opening reveal
 
-- The game boots into a classic 1972-style attract screen: the ball bounces freely off all four walls, the net is drawn, the previous match's score remains on screen (0–0 on a cold boot), the paddles are hidden, and all sound is muted. A returning player's completion badge shows at center-top if they have finished the game and entered a name.
-- Any button starts play. The machine sets up what looks like a standard 2-player match — but **the second paddle is unmanned and never moves.** The player scores freely against an opponent that isn't there, and nothing acknowledges that this is unusual.
-- This opening stretch has **no dialogue** (gameplay sound effects play as normal), and the points do not count toward anything. When the player's own score reaches **2**, COM makes contact for the first time over the CLI window.
-- The conversation is entirely one-sided — no player response mechanism exists. **Partway through it COM takes control of the second paddle**, which simply starts moving mid-sentence, and he then tells the player they should play a real game.
-- When the sequence closes, the score resets to 0–0 and the real, counted Denial match begins.
+**Cold boot — once per launch.** The screen is the host machine's PICO-8 console and nothing else. `pico-8 cli` and `(c) lexaloffle games llp` appear instantly, because they are output rather than typing. Then `> load pong.p8` and `> run` type themselves out. **The playfield appears only after `> run` completes.** The console then prints `> press any button`.
 
-**Finishing the game.** Once a player has won Acceptance, the completion checkpoint records the game as finished. Pressing start from then on begins a fresh run at Denial, with the completion badge remaining on the attract screen permanently.
+The player is booting a fictional machine and starting the Pong cart on it. Everything the band does follows from that — see [The Console](#the-console).
+
+**Attract.** A classic 1972-style attract screen: the ball bounces freely off all four walls, the net is drawn, the previous match's score remains on screen (0–0 on a cold boot), the paddles are hidden, and all sound is muted. A returning player's completion badge shows at center-top if they have finished the game and entered a name.
+
+**Any button starts play.** `> run game` types, and the machine sets up what looks like a standard 2-player match — but **the second paddle is unmanned and never moves.** The player scores freely against an opponent that isn't there, and nothing acknowledges that this is unusual.
+
+This opening stretch has **no dialogue** (gameplay sound effects play as normal), and the points do not count toward anything. When the player's own score reaches **2**, COM makes contact for the first time over the console.
+
+The conversation is entirely one-sided — no player response mechanism exists. **Partway through it COM takes control of the second paddle**, which simply starts moving mid-sentence, and he then tells the player they should play a real game. When the sequence closes, the score resets to 0–0 and the real, counted Denial match begins.
+
+#### Winning and losing an act
+
+**A win reads as one continuous session.** COM gets the last word, the checkpoint is written, and the next act loads directly. The console does not come back and the player is never returned to attract — COM stays at the machine.
+
+**A loss hands the machine back.** COM's closing line plays, the band clears, and `> run attract` types **while the act's palette is still in force** — COM set it and has stepped away, so the console comes back up still wearing his colors. The palette reverts to Denial's black and white as attract loads. COM has gone quiet and is waiting for the player to come back. Pressing start resumes the **same** act with fresh dialogue.
+
+The asymmetry is the point: winning is continuous, losing is COM leaving the room.
+
+#### Finishing the game
+
+Winning Acceptance triggers name entry. On confirmation the band clears, the console prints `> congrats <nickname>`, then `> run attract` types, and attract loads. This runs in Acceptance's palette, since the transition happens before the revert — the same rule as any other stage ending.
+
+The completion checkpoint records the game as finished. Pressing start from then on begins a fresh run at Denial, with the completion badge remaining on the attract screen permanently. **The custom name replaces every AI-assigned nickname on those replays**, not only Acceptance's own PLR.
 
 #### Five-Act Table
 
 | Act | Gameplay identity | Nickname | Transition trigger |
 |---|---|---|---|
-| **Denial** | Exact arcade replica after the opening reveal: 8-zone paddle returning 7 distinct angles, three-tier speed-up at the 4th and 12th volley, race to 11. | *(none — matches original hardware)* | Player wins → Anger. COM wins → rematch (loop). |
-| **Anger** | Shared "intercept incoming ball(s)" microgame across three escalating tests (1 ball → 2 offset balls → many-ball swarm), reconfigured rather than rebuilt each time. Race to 11, cumulative across tests. | DUM | Player wins → Bargaining. COM wins → full 3-test sequence restarts (loop). |
-| **Bargaining** | Player makes 3 pre-match choices (paddle-position select + button confirm), then plays to 11 under the chosen rules (sudden death replaces race-to-11 if selected). Needs the most custom code of any act. | SKR | Player wins → Depression. COM wins → redo choices (loop). |
+| **Denial** | Exact arcade replica after the opening reveal: 8-zone paddle returning 7 distinct angles, three-tier speed-up at the 4th and 12th volley, race to 11. | *(none — matches original hardware)* | Player wins → Anger. COM wins → back to attract, same act resumes. |
+| **Anger** | Shared "intercept incoming ball(s)" microgame across three escalating tests (1 ball → 2 offset balls → many-ball swarm), reconfigured rather than rebuilt each time. Race to 11, cumulative across tests. | DUM | Player wins → Bargaining. COM wins → full 3-test sequence restarts. |
+| **Bargaining** | Player makes 3 pre-match choices (paddle-position select + button confirm), then plays to 11 under the chosen rules (sudden death replaces race-to-11 if selected). Needs the most custom code of any act. | SKR | Player wins → Depression. COM wins → redo choices. |
 | **Depression** | Deliberately player-favoring: first to 5 wins for the player, first to 11 for COM (asymmetric). Ball randomly uses one of two easy-to-hit behaviors per serve. | WHR | Player reaches 5 → COM's realization dialogue plays (gameplay continues scorelessly in background) → Acceptance. COM reaches 11 first → loop. |
 | **Acceptance** | Played straight — fair race to 11, no modifiers, COM at a fixed skill level, minimal dialogue. | PLR *(until win)* | Player wins → creates custom name (becomes permanent completion badge). COM wins → loop. |
 
+Every loop above routes through attract, per [Winning and losing an act](#winning-and-losing-an-act).
+
 #### Denial
 
-**Opening sequence** — see "Boot / attract-mode" above.
+**Opening sequence** — see [Boot, attract and the opening reveal](#boot-attract-and-the-opening-reveal).
 
 **Level config**
 
+- Palette: the machine's own — BG black (`0`), paddles, ball and score all white (`7`). Denial takes no override; it is what the console boots into.
 - Gameplay: exact 1972 replica ruleset — full standard match, race to 11 (after the opening-sequence reset). Return angle is determined solely by which of the paddle's **eight zones** the ball strikes and which of the three speed tiers the rally has reached, giving **seven distinct return velocities** with a flat horizontal band two zones wide at the paddle's center. There is no spin and no other modifier.
 - COM's skill self-balances against the score.
 - Nickname UI: absent — matches the original hardware (no name display existed), reinforcing that nothing seems unusual yet.
-- Phosphor glow enabled (see Tech Design → [Visual treatment](#visual-treatment)).
 
 **Dialogue**
 
@@ -107,12 +131,10 @@ This is a deliberate divergence from the original machine, which used an analog 
 
 **Sequence triggers / outcomes**
 
-- COM wins the match → thanks the player, offers to play again ("nothing else to do") → replays another Denial-config match (loop-bound).
+- COM wins the match → thanks the player, offers to play again ("nothing else to do") → back to attract; start resumes Denial.
 - Player wins the match → COM gets upset → transitions to Anger. This is the first act win, and the first thing written to the persistent checkpoint.
 
-**Win/lose criteria**
-
-- Standard first-to-11, per replica rules.
+**Win/lose criteria** — standard first-to-11, per replica rules.
 
 #### Anger
 
@@ -124,7 +146,6 @@ This is a deliberate divergence from the original machine, which used an analog 
 - **Scoring model is intercept, not rally:** a paddle contact immediately resolves the point rather than continuing a volley.
 - COM's skill self-balances against the score.
 - Nickname UI present, upper-left (COM) / upper-right (player) corners — each label sits above its own paddle.
-- Phosphor glow disabled — the frame budget goes to the swarm instead. By this point COM has already abandoned any pretense that this is a faithful 1972 machine, so the loss of the period glow reads as intentional.
 
 **Narrative framing** — see COM's Arc, above (proving superiority through power).
 
@@ -136,12 +157,10 @@ This is a deliberate divergence from the original machine, which used an analog 
 
 **Sequence triggers / outcomes**
 
-- COM wins (reaches 11 first) → offers a rematch → entire three-test sequence restarts from Test 1 (loop-bound).
+- COM wins (reaches 11 first) → offers a rematch → back to attract; start restarts the entire three-test sequence from Test 1.
 - Player wins → transitions to Bargaining.
 
-**Win/lose criteria**
-
-- Race to 11, cumulative across all three tests.
+**Win/lose criteria** — race to 11, cumulative across all three tests.
 
 #### Bargaining
 
@@ -150,7 +169,6 @@ This is a deliberate divergence from the original machine, which used an analog 
 - Palette: BG green (`3`), both paddles yellow (`10`), score/nickname bright green (`11`), ball white (`7`).
 - Nickname this act: **SKR**.
 - COM's skill self-balances against the score, but a head start selected below does **not** feed that calculation — otherwise spotting COM 10 points would drop him straight to his weakest setting for the whole act, turning a handicap the player accepted into a walkover.
-- Phosphor glow enabled.
 
 **Highest code cost of any act:** unlike Denial and Anger, Bargaining carries a pre-match choice system that exists nowhere else in the game. This is a deliberate exception to the engine-footprint priority.
 
@@ -158,17 +176,15 @@ This is a deliberate divergence from the original machine, which used an analog 
 
 1. **Favors player:** longer player paddle, *or* slower COM paddle.
 2. **Favors COM:** COM's points count as 3 each, *or* player spots COM a 10-point head start.
-3. **Serve rule:** sudden death (first point wins), *or* COM serves every point — overriding the hardware rule that the ball goes to whoever missed, so the player never gets the receive advantage that scoring normally earns them.
+3. **Serve rule:** sudden death (the next point decides the match), *or* COM serves every point — **the ball travels toward the player on every serve**, overriding the hardware rule that it goes to whoever missed. The player can never make COM run down a serve, which is the advantage scoring normally earns them.
 
 **Sequence triggers / outcomes**
 
 - Match plays to 11 under the selected rules (sudden death replaces race-to-11).
-- COM wins → loops back to the three-choice screen.
+- COM wins → back to attract; start returns to the three-choice screen.
 - Player wins → transitions to Depression.
 
-**Win/lose criteria**
-
-- Race to 11 by default, modified by the selected choices.
+**Win/lose criteria** — race to 11 by default, modified by the selected choices.
 
 #### Depression
 
@@ -177,7 +193,6 @@ This is a deliberate divergence from the original machine, which used an analog 
 - Palette: BG dark blue (`1`), both paddles gray (`5`), score/nickname light blue (`12`), ball white (`7`) — the act is designed to be the easiest to score in, so the ball stays maximally legible.
 - Nickname this act: **WHR**.
 - COM's skill self-balances against the score.
-- Phosphor glow enabled.
 - Ball behavior — deliberately tilted to make scoring easy for the player. Two mechanics are in play: (a) the ball approaches very slowly then rebounds fast off the player's paddle; (b) the ball actively seeks/homes toward the player's paddle. **Each new serve randomly selects one** and keeps it until the next serve.
 
 **Narrative framing** — see COM's Arc, above (COM stops caring, confirms his fear of deserving to be shelved).
@@ -186,12 +201,10 @@ This is a deliberate divergence from the original machine, which used an analog 
 
 - Player win threshold: **5 points** (a deliberate "gimme," per COM's own dialogue).
 - COM win threshold: **11 points** (asymmetric, favors the player by design).
-- Once the player hits 5, COM's realization dialogue sequence starts in the CLI window. Gameplay keeps running in the background (ball moves, player still plays) — but COM doesn't control his paddle, and scoring is disabled until that dialogue sequence finishes, at which point the act transitions to Acceptance. With scoring off, a ball that exits either side simply re-serves under the normal serve rules, so the rally never stops.
-- COM reaches 11 before the player reaches 5 → stage loops.
+- Once the player hits 5, COM's realization dialogue sequence starts in the console. Gameplay keeps running in the background (ball moves, player still plays) — but COM doesn't control his paddle, and scoring is disabled until that dialogue sequence finishes, at which point the act transitions to Acceptance. With scoring off, a ball that exits either side simply re-serves under the normal serve rules, so the rally never stops.
+- COM reaches 11 before the player reaches 5 → back to attract; start resumes Depression.
 
-**Win/lose criteria**
-
-- Player: first to 5. COM: first to 11. Explicitly asymmetric.
+**Win/lose criteria** — player: first to 5. COM: first to 11. Explicitly asymmetric.
 
 #### Acceptance
 
@@ -199,8 +212,7 @@ This is a deliberate divergence from the original machine, which used an analog 
 
 - Palette: BG gray (`5`), both paddles light gray (`6`), score orange (`9`), ball white (`7`). Nickname text also orange, same as score.
 - Nickname during play (before the win/custom-name moment): **PLR**.
-- **COM holds a single fixed skill level** — the score-based self-balancing used in every previous act is switched off. See "How COM plays," above.
-- Phosphor glow enabled.
+- **COM holds a single fixed skill level** — the score-based self-balancing used in every previous act is switched off. See [How COM plays](#how-com-plays--fairness-as-a-story-mechanic).
 
 **Narrative framing** — see COM's Arc and Resolution, above.
 
@@ -208,27 +220,61 @@ This is a deliberate divergence from the original machine, which used an analog 
 
 - Gameplay: played straight — fair race to 11, no modifiers, minimal dialogue (lowest dialogue density of any act).
 - Player wins → creates a custom nickname (replacing every AI-assigned one, including this act's own "PLR"), permanently shown atop the attract screen as a completion badge — name only, no numeric score.
-- Player loses → loops, same as every other act.
+- Player loses → back to attract, same as every other act.
 
-**Win/lose criteria**
+**Win/lose criteria** — standard race to 11, no modifiers.
 
-- Standard race to 11, no modifiers.
+### The Console
+
+**The terminal band is the host machine's console, not part of Pong.** The player boots into a fictional machine's PICO-8 console, and the Pong cart is a program running on it. This is the governing decision and everything below follows from it.
+
+The console occupies a permanent 32-pixel band along the bottom of the screen, below the playfield. Because it sits beneath the playfield rather than over it, gameplay is never occluded and no transparency is needed. It is **always open** — there is no slide, no open/close animation and no empty state. Text reveals letter-by-letter with a blinking cursor and scrolls upward as a rolling scrollback.
+
+#### Two voices
+
+| | `console` | `com` |
+|---|---|---|
+| Prefix | `>` , authored into the line | none |
+| Color | green at attract; the act's text color inside a stage | the act's text color |
+| Speaks | boot, the attract prompt, stage end, the completion beat | Denial onward |
+
+Voice is a first-class parameter and each retained scrollback row stores its own, so a third voice is a data change rather than a code change. Today **only COM speaks during an act** and the console is bookends — but keeping mid-act console lines *possible* is a deliberate requirement, not an accident.
+
+**The `>` prompt marks the console addressing the player, not a command being typed.** `> congrats <name>` is not a command and still carries it. The only console lines without a `>` are the two startup banner lines, which are the machine booting rather than the console speaking to anyone.
+
+**A blank line separates the two voices.** An empty row is pushed whenever the voice changes and the band already has content, so console output and COM's speech read as distinct blocks rather than one stream. This costs one of the five rows whenever both voices are on screen, accepted deliberately for the separation.
+
+#### The command fiction
+
+`run` (bare) is the real PICO-8 command that starts the cart. `run attract` and `run game` are the cart's own internal commands. Two nested layers of the same fiction, deliberately indistinguishable to the player. The boot banner omits a version number on purpose, so the cart doesn't date itself against future PICO-8 releases.
+
+| Sequence | Lines |
+|---|---|
+| Cold boot | `pico-8 cli` (instant) · `(c) lexaloffle games llp` (instant) · `> load pong.p8` · `> run` |
+| Attract prompt | `> press any button` |
+| Starting an act | `> run game` |
+| Stage end / loss | `> run attract` |
+| Completion | `> congrats <nickname>` · `> run attract` |
+
+#### Scrollback
+
+Scrollback is continuous and **clears exactly once per loop: at stage end**, immediately before `> run attract`. Not between Sections, and not on entering attract — so `> press any button` and `> run game` persist into the act and are pushed out by COM's dialogue rather than wiped.
+
+#### Player input boundary
+
+Fully automatic. There is **no button to advance or skip** dialogue, consistent with COM's conversation being one-sided. Bargaining's paddle-position choice system is a gameplay mechanic, not an exception to this.
 
 ### Dialogue Trigger Catalog
 
-#### Dialogue System (presentation & mechanics)
+**Model:** Stage (whole act) → Section (one continuous run of lines, entered by a trigger) → Line (single output line). Stage-level triggers open Sections; Section-level triggers advance Lines. Every trigger is either **Timed** (Short / Med / Long) or a **Game event** (keyword/phrase description). Line content and exact line count are author-written; each entry here defines the trigger framework a Section or Line fires on, not the dialogue itself. Default line-advance (unless a specific beat calls for something else): Timed – Short, i.e. auto-advance shortly after the previous line finishes typing.
 
-- **Presentation:** a CLI/terminal-style window occupying a permanent 32-pixel band along the bottom of the screen, below the playfield (POSIX-style command-window look). Chosen to reduce complexity and lean into an "old tech" aesthetic fitting COM's character. Because the band sits beneath the playfield rather than over it, gameplay is never occluded.
-- The window slides up from the bottom edge into the band when opening, and slides back down when closing. When closed, the band is empty.
-- Text renders letter-by-letter (typewriter effect) with a blinking cursor; behaves like a rolling terminal scrollback.
-- **Sequence model:** opening and closing are their own triggers. A Section runs continuously between its open- and close-trigger; history clears whenever the window closes and reopens. If a new Section's open-trigger fires while the window is already open, it transitions straight into the new content without replaying the open animation.
-- **Timing control** (critical for comedic/story pacing): text-display speed, wait events (explicit pauses), and trigger events — all definable per dialogue slot.
-- **Colors:** white-on-black is the standard baseline across all stages; per-stage override allowed where useful.
-- **Player input boundary:** fully automatic, no button advance/skip — consistent with "no player response mechanism" during gameplay. (Bargaining's paddle-position choice system is a separate gameplay mechanic, not a dialogue-system exception.)
+**Timing control** for comedic and story pacing: text-reveal speed is a per-act setting; hold duration is per line. Timed holds are counted in frames after the line finishes typing — Short / Med / Long are **0.75 s / 1.5 s / 3 s**.
+
+**Interruption:** a Section can be switched mid-print by a game event. The partial line is pushed into scrollback and the new content starts printing immediately, in the same continuously-open window.
+
+**Endings cannot be walked into.** Win and lose Sections sit outside the normal flow and are reachable only when the match resolves.
 
 #### Stage-by-stage triggers
-
-**Model:** Stage (whole act) → Section (one CLI open/close cycle) → Line (single output line). Stage-level triggers open Sections; Section-level triggers advance/close Lines. Every trigger is either **Timed** (Short / Med / Long) or a **Game event** (keyword/phrase description). Line content and exact line count are author-written; each entry here defines the trigger framework a Section or Line fires on, not the dialogue itself. Default line-advance (unless a specific beat calls for something else): Timed – Short, i.e. auto-advance shortly after the previous line finishes typing.
 
 **Stage: Intro (pre-Denial reveal)**
 
@@ -249,13 +295,13 @@ Score-checkpoint Sections — each checkpoint fires once (whichever side reaches
 - **Checkpoint 10:** Game event — "first side reaches 10 points." Two variants: player-reached-10-first / COM-reached-10-first.
 - **Checkpoint 11 (stage-ending):** Game event — "first side reaches 11 points." Two variants:
   - Player reaches 11 first → win beat, stage ends, transitions to Anger.
-  - COM reaches 11 first → win beat (thanks player, offers rematch), stage ends, loops.
+  - COM reaches 11 first → win beat (thanks player, offers rematch), stage ends, returns to attract.
 
 Timed non-sequitur pool (fills the gaps between score checkpoints):
 
 - Trigger: Timed – Med, recurring throughout the match independent of score. A score checkpoint firing resets this timer.
 - Each firing randomly selects one Section from an author-written pool of boastful non-sequiturs continuing COM's denial-of-his-own-insecurities throughline (pool exists so loop-replays don't feel identical).
-- Interrupt behavior: if a non-sequitur Section is actively printing when a score checkpoint fires, the window does not close — it simply stops printing the non-sequitur mid-output and starts printing the score-checkpoint Section instead, in the same open window.
+- Interrupt behavior: if a non-sequitur Section is actively printing when a score checkpoint fires, it simply stops printing mid-output and the score-checkpoint Section starts printing in its place.
 
 **Stage: Anger**
 
@@ -266,7 +312,7 @@ Fully event-driven, linear sequence — one Section per stage of the test progre
 3. **Section: Test 2 setup** — Open trigger: Game event — "Test 1's point is scored" (either side — no branching by who scored). Introduces the two quick shots.
 4. **Section: Test 3 setup (the swarm)** — Open trigger: Game event — "Test 2's two points are both scored." Describes the swarm and tells the player to block them or fail.
 5. **Section: Resolution** — Open trigger: Game event — "score reaches 11" (resolves during Test 3). Two variants:
-   - COM reaches 11 first → COM-wins message → stage loops (full 3-test sequence restarts).
+   - COM reaches 11 first → COM-wins message → back to attract; the full 3-test sequence restarts on return.
    - Player reaches 11 first → player-wins message → transitions to Bargaining.
 
 Gating behavior: each Section's dialogue gates/pauses that test's ball-firing action — the Section plays out first, then the test's balls fire (e.g. Test 1's "catch this fastball" instruction fully lands before the ball actually fires). Different from Denial's continuous-background pattern.
@@ -290,7 +336,7 @@ Resolution:
 
 - Open trigger: Game event — "score reaches 11, or sudden death is active and the deciding point is scored." Two variants:
   - Player wins → win message → transitions to Depression.
-  - COM wins → COM-wins message → stage loops (redo the three choices).
+  - COM wins → COM-wins message → back to attract; the three choices are redone on return.
 
 **Stage: Depression**
 
@@ -299,28 +345,14 @@ Simplest structure yet — one continuous Section, interrupted by either of two 
 1. **Section: Intro** — Open trigger: Game event — "Depression stage begins" (transition from Bargaining).
 2. **Section: Rambling** — Open trigger: Game event — "Intro closes." A single ongoing rambling Section (matches COM's despair/stopped-caring tone) that continues indefinitely until interrupted by one of:
    - Game event — "player reaches 5 points" → interrupts the rambling, switches to the realization/win Section (gameplay continues scorelessly in the background per the earlier Depression decision) → transitions to Acceptance once that Section finishes.
-   - Game event — "COM reaches 11 points" → interrupts the rambling, switches to the COM-win Section → stage loops once that Section finishes.
+   - Game event — "COM reaches 11 points" → interrupts the rambling, switches to the COM-win Section → back to attract once that Section finishes.
 
 **Stage: Acceptance**
 
 1. **Section: Intro** — Open trigger: Game event — "Acceptance stage begins" (transition from Depression). COM's realization of his true purpose.
 2. **Timed non-sequitur pool** — a few light non-sequiturs on timers: Timed – Med, recurring, randomly selects from an author-written pool of light-toned lines (fitting the resolved, genuine tone — no boasting, no despair).
-3. **Resolution — player reaches 11:** win Section plays → player-name-entry UI triggers (the custom nickname) → returns to attract screen with the completion badge now showing the player's custom name.
-4. **Resolution — COM reaches 11:** COM-win dialogue plays → stage loops.
-
-### Parking Lot
-
-Ideas and future considerations, kept here instead of quietly dropped:
-
-- A late-game gag where COM's "predict the best volley return" logic is revealed to be structurally the same thing as a natural-language assistant predicting the next word — the punchline being that ping-pong prediction and modern chat AI were always the same trick.
-- Related framing: COM's original training task (predict opponent's next move) as a direct analogy to next-word text prediction.
-- **The Ghost in the Machine.** Every real Pong board ever shipped had a schematic mislabeling that cross-wired the two paddles' data bits, so player 1's paddle position secretly affected the angle the ball left player 2's paddle — undiscovered until 2013 (see [Reference Materials](#the-ghost-in-the-machine)). A documented, real-world "there was always something wrong inside this machine, and nobody noticed for forty years" — a strong candidate for a late COM reveal.
-- Spin as a COM-cheating tell: the 1972 hardware has no way to impart spin, so a ball that curves is proof COM is doing something the machine cannot. Cut from the shipped rulesets, but available if a later act needs an escalation signal.
-- Session-length target: rough directional goal of ~20 minutes end-to-end for a clean playthrough, leaning toward the shorter end. Not locked — exact timer values ("Short/Med/Long" in seconds) and expected loop-count per act still need playtesting to calibrate against this target.
-- Letting gameplay continue during Anger's and Bargaining's gated dialogue rather than pausing it.
-- Randomizing which of the Bargaining choice options appear, rather than the fixed set.
-- Anger's swarm as a single all-at-once wave rather than staggered groups — more overwhelming, harder to read.
-- **CRT treatment as a player-facing option rather than always-on.** Scanlines are currently specified as permanent for every act. At 128×128 they cannot be faithful — the original's 246 scanlines map onto 96 rows, so one Meta Pong pixel is ~2.56 original scanlines and a real scanline pair is finer than a single pixel we can draw. Any scanline we render is therefore roughly 2.5× too coarse and reads as an applied effect rather than as the picture. Offering density, or the CRT treatment as a whole, as a toggle would turn that limitation into variety instead of a compromise. Deferred, not rejected.
+3. **Resolution — player reaches 11:** win Section plays → player-name-entry UI triggers (the custom nickname) → the console completion beat → attract screen with the badge now showing the player's custom name.
+4. **Resolution — COM reaches 11:** COM-win dialogue plays → back to attract.
 
 ---
 
@@ -330,18 +362,20 @@ Ideas and future considerations, kept here instead of quietly dropped:
 
 ### Overview
 
-- **Platform:** PICO-8 **0.2.7** (cart format `version 43`)
+- **Platform:** PICO-8 **0.2.7** (cart format `version 43`). There is no 0.2.8 — do not target past 0.2.7
 - **Language:** Lua
-- **Frame rate:** 60 fps (`_update60`) — matches the original machine's 60.05 Hz non-interlaced field rate, and the entire velocity model below is expressed in units per 60 Hz frame
+- **Frame rate:** 60 fps (`_update60`) — matches the original machine's 60.05 Hz non-interlaced field rate, and the entire velocity model below is expressed in units per 60 Hz frame. There is no delta time anywhere; velocities are applied once per frame, full stop
 - **Repository:** [pong.p8](https://github.com/akinlin/Pico_Games/blob/master/pong.p8)
 
 The cart is two small games running side by side, coordinated by a thin state-machine layer:
 
 | System | Responsibility | Key objects |
 |---|---|---|
-| Pong engine | Arcade ball/paddle/wall physics, AI difficulty | `pong`, `wall`, `ball`, `ai_levels` |
-| Narrative engine | CLI dialogue driving COM's five-act arc | `stage`, `section`, `line`, `textbox` |
+| Pong engine | Arcade ball/paddle/wall physics, AI difficulty | `pong`, `wall`, `balls[]`, `AI_LEVELS` |
+| Narrative engine | Console dialogue driving COM's five-act arc | `stage`, `section`, `line`, `term` |
 | Orchestration | Owns the top-level screen, coordinates the two per act | `game_manager`, `level` |
+
+**The cart carries no comments.** Comments are free against the token budget but count in full against the 65,535 characters, which is the budget shared with dialogue — they cost 5,871 characters (9% of the total) before being stripped. Rationale belongs here, in `CLAUDE.md`, or in the commit message.
 
 ### Playfield & geometry
 
@@ -352,7 +386,7 @@ The screen is therefore split:
 | Region | Rows | Purpose |
 |---|---|---|
 | Playfield | 0–95 | 128×96 — exactly 4:3, so the original angle set is preserved |
-| Terminal band | 96–127 | 32-pixel permanent home for the CLI dialogue window |
+| Console band | 96–127 | 32 rows, permanent home for the console |
 
 Scale factors: **0.3413 px per horizontal clock**, **0.3902 px per scanline**. Their ratio is 1.143, which is precisely the pixel-aspect correction — so angles carry over exactly.
 
@@ -360,7 +394,7 @@ Scale factors: **0.3413 px per horizontal clock**, **0.3902 px per scanline**. T
 |---|---|---|
 | Paddle height | 15 scanlines | **6 px** |
 | Paddle width | 4 clocks | **1 px** |
-| Ball | 4 clocks × 4 lines | **2 × 2 px** |
+| Ball | 4 clocks × 4 lines | **2 × 2 px** (radius 1) |
 | Net | 1 clock wide, 4 on / 4 off | 1 px wide, 2 on / 2 off |
 | Net position | H=256 | **x = 64** |
 | Player 1 (COM) paddle | H=128 | **x = 20** |
@@ -371,60 +405,79 @@ Paddle height and the positional values above follow the scale factors directly.
 
 The original picture sits slightly left of true center (visual center H≈267 against a net at H=256) — a documented hardware defect. Meta Pong centers the net properly and places the paddles symmetrically about it, at 44 px either side.
 
-**Paddle travel limits.** The original paddles cannot reach the extreme top or bottom of the field. The gap size is not documented in any surviving source, so Meta Pong uses **one paddle height (6 px) of dead zone at each end**: paddle top-edge `y` ranges from 6 to 84.
+**Paddle travel limits.** The original paddles cannot reach the extreme top or bottom of the field. The gap size is not documented in any surviving source, so Meta Pong uses **one paddle height (6 px) of dead zone at each end**: paddle top-edge `y` ranges from 6 to 84. These derive from the paddle's own height (`miny = h`, `maxy = 96 − 2h`), so an act that lengthens a paddle also narrows its travel.
 
 **Fixed-point positions are mandatory.** At this scale the ball moves **sub-pixel** on most frames (see the speed table below). Ball position is stored as a fractional value — PICO-8 numbers are natively 16.16 fixed point, so this is free — and rounded only at draw time. Integer pixel steps cannot reproduce the angle set.
 
+**Two conventions that were off-by-one traps and are now uniform:**
+
+- **A wall's logical size is its drawn size.** `create_wall()` draws `rectfill(x, y, x+width-1, y+height-1)` and collision reads the same `width`/`height`, so paddles carry a real `1 × 6`. Under an inclusive draw the paddle's collidable face is 5 units against a 6 px sprite, giving it an overhang above its top edge and none below — the top rim then returns steep-up far more often than the bottom rim returns steep-down.
+- **`ball.x` / `ball.y` are the ball's center** — in collision, in drawing and in zone selection alike. The field bounds are placed so the ball's *edge* lands flush on rows 0 and 95: top wall at `y = -3`, bottom wall at `y = 96`.
+
 ### Architecture
 
-**Top-level states:**
+**Top-level states — there are two, and only two:**
 
 | State | Entered from | Behavior | Exits to |
 |---|---|---|---|
-| `attract` | boot; return from a completed run | Ball bounces off all four walls (two side walls are added to `walls[]` in this state and removed on entering `level`); net drawn; previous match's score retained, 0–0 on cold boot; paddles hidden; sound muted; completion badge shown if a persisted `completion_name` exists | Any button press → `level` |
-| `level` | `attract` | Runs the current act's `pong` + `stage` concurrently | Act win → advance/complete; act loss → reset & loop |
+| `attract` | boot (after the console boot sequence); a loss; game completion | Ball bounces off all four walls (two side walls are added to `walls[]` in this state and removed on entering `level`); net drawn; previous match's score retained, 0–0 on cold boot; paddles hidden; sound muted; completion badge shown if a persisted name exists; console shows `> press any button` | Any button press → `> run game` → `level` |
+| `level` | `attract` | Runs the current act's `pong` + `stage` concurrently | Act win → advance; act loss → `attract` |
 
 **Resolving a level result:**
 
 | Outcome | `level_index` | Result |
 |---|---|---|
-| Win, acts 1–4 (Denial–Depression) | `+1` | Load next act's level; stay in `level` state |
-| Win, act 5 (Acceptance) | → 5 | Name entry → persist completion + name → `attract` |
-| Loss, any act | unchanged | Reset current level (fresh dialogue + pong state), replay same act |
+| Win, acts 1–4 (Denial–Depression) | `+1` | Checkpoint written; next act's level loads **directly**. No return to the console or to attract |
+| Win, act 5 (Acceptance) | → reset to `1` | Checkpoint 5; name entry; console completion beat; `attract` |
+| Loss, any act | unchanged | Band clears; `> run attract` types in the act's palette; `attract` loads in Denial's black and white; start resumes the same act with fresh dialogue |
 
 On entering `level` from `attract`, `level_index` is set to one past the last **persisted, completed** act (or `1`/Denial with no checkpoint) — returning players resume rather than restarting. A checkpoint of `5` means the game has been completed, and start begins a fresh run at Denial with the badge left in place.
 
-**Per-act configuration.** One Pong engine is parameterized per act rather than forked. Each `level` owns a Customization config, applied to its `pong` instance on load:
+**Per-act configuration.** One Pong engine is parameterized per act rather than forked. Each `level` owns a config applied to its `pong` instance on load; every axis has a default and an act overrides only what differs. Per-side values are two-element tables indexed **1 = COM, 2 = player**, matching the score HUD.
 
-| Axis | Field | Example use |
-|---|---|---|
-| Paddle size | `paddle_height` (per side) | Bargaining: longer player paddle |
-| Paddle motion | `paddle_max_speed`, `paddle_accel` (per side) | Anger: faster paddles. Bargaining: slower COM paddle |
-| Ball count | `ball_count`, spawn table | Anger: 1 → 2 → staggered swarm |
-| Ball behavior | `ball_mode` (`replica`, `slow_fast`, `homing`), `ball_mode_pool` | Depression: pool of `slow_fast` + `homing`, one drawn per serve |
-| Ball speed | `speed_tier_pin` — pins the rally tier instead of letting it climb | Anger: pinned to tier 3 |
-| Win condition | `win_score_player`, `win_score_com`, `sudden_death` | Depression: 5 vs. 11. Bargaining: sudden death |
-| Scoring | `scoring_model` (`rally` / `intercept`), `score_multiplier_com`, `initial_score_com`, `scoring_enabled` | Anger: `intercept` — a paddle contact resolves the point. Bargaining: 3× COM points, 10-point head start. Depression: scoring off during the closing dialogue |
-| Serve | `com_serves_every_point` | Bargaining choice 3 |
-| AI | `ai_enabled`, `ai_mode` (`self_balancing` / `fixed`), `ai_tier` | Denial opens with `ai_enabled = false` (unmanned paddle) and the Intro stage switches it on mid-Section. Acceptance: `fixed`. Depression closing: `ai_enabled = false` |
-| Rendering | `palette` (per-act role colours), `nickname`, `phosphor_mode` (`off`/`ball`/`full`) | Per-act colors; phosphor `off` in Anger |
+| Axis | Field | Default | Example use |
+|---|---|---|---|
+| Paddle size | `paddle_height` `{com,player}` | `{6,6}` | Bargaining: longer player paddle |
+| Paddle motion | `paddle_accel`, `paddle_max_speed` `{com,player}` | `{0.08,0.3}`, `{2.5,3}` | Anger: faster paddles. Bargaining: slower COM paddle |
+| Ball count | `ball_count` | `1` | Anger: 1 → 2 → swarm |
+| Ball behavior | `ball_mode` (`replica`/`slow_fast`/`homing`), `ball_mode_pool` | `replica`, none | Depression: pool of both, one drawn per serve |
+| Ball speed | `speed_tier_pin` (`0` = climb normally) | `0` | Anger: pinned to tier 3 |
+| Win condition | `win_score` `{com,player}`, `sudden_death` | `{11,11}`, `false` | Depression: `{11,5}`. Bargaining: sudden death |
+| Scoring | `scoring_model` (`rally`/`intercept`), `score_multiplier_com`, `initial_score_com`, `scoring_enabled` | `rally`, `1`, `0`, `true` | Anger: `intercept` — a paddle contact resolves the point. Bargaining: 3× COM points, 10-point head start. Depression: scoring off during the closing dialogue |
+| Serve | `com_serves_every_point` | `false` | Bargaining choice 3 |
+| AI | `ai_enabled`, `ai_mode` (`self_balancing`/`fixed`), `ai_tier` | `false`, `self_balancing`, `9` | Denial opens unmanned and the Intro stage switches it on mid-Section. Acceptance: `fixed`. Depression closing: off |
+| Rendering | `palette`, `nickname`, `phosphor_mode` | `1`, none, `true` | Per-act colors and labels |
+| Console | `cli_rate` — frames per character | `2` (~30 cps) | Per-act reveal speed |
 
-**Persistence.** Two values survive across sessions, via `cartdata("akinlin_metapong_1")`:
+**If an act needs behavior no axis expresses, add an axis — do not special-case the engine.** That rule is the reason there is still one engine.
+
+`initial_score_com` also sets `com_handicap`, which is subtracted from the score differential before the self-balancing AI reads it. Without it, spotting COM 10 points would pin him to his weakest tier for the entire act.
+
+**Persistence.** Two values survive across sessions, via `cartdata("metapong_1972_1")`:
 
 | Value | Storage | Written | Read |
 |---|---|---|---|
-| `furthest_completed_act` | `dset(0, n)` / `dget(0)` — number 0–5, where 5 means the game is finished | on each act win | on `attract` load, sets resume `level_index` |
-| `completion_name` | 3 bytes at `0x5e04`, written with `poke(0x5e04, a, b, c)` and read with `peek(0x5e04, 3)` | on Acceptance win | on `attract` load, drives the badge display |
+| `furthest_completed_act` | `dset(0, n)` / `dget(0)` — number 0–5, where 5 means the game is finished | on each act win | on load, sets resume `level_index` |
+| `completion_name` | 3 bytes at `0x5e04`, written with `poke(0x5e04, a, b, c)` and read with `peek(0x5e04, 3)` | on Acceptance win | on load, drives the badge and replaces every AI-assigned nickname |
 
-`cartdata` provides 64 slots of 4 bytes each (256 bytes total), and each slot holds **one 32-bit 16.16 fixed-point number** — a string cannot be stored directly. The name is therefore stored as **three indices into the game's own alphabet string** (0–35 for A–Z and 0–9) rather than raw character codes: one byte each, immune to glyph and case handling, and trivially validated on load. Bit-shift packing is not used — `<<16` overflows the 16.16 range.
+`cartdata` provides 64 slots of 4 bytes each (256 bytes total), and each slot holds **one 32-bit 16.16 fixed-point number** — a string cannot be stored directly. The name is therefore stored as **three indices into the game's own alphabet string** (`a`–`z` then `0`–`9`, 36 characters) rather than raw character codes: one byte each, immune to glyph and case handling, and trivially validated on load. Bit-shift packing is not used — `<<16` overflows the 16.16 range.
 
 *This is one of the reasons the cart targets 0.2.7: releases before it had a bug where `dset()` was not flushed when data changed more than once in the last second, which can silently drop these writes.*
 
-**Name entry.** Three characters, button-driven: up/down cycles the current character through the alphabet, left/right moves the cursor, ❎ confirms. `btnp()` auto-repeat timing is tuned via `0x5f5c` (delay) and `0x5f5d` (interval). Three characters matches the length of every AI-assigned nickname (DUM / SKR / WHR / PLR). Keyboard input (`stat(30)`/`stat(31)`) is not used: it requires devkit mode, displays a warning banner to BBS players, and does not exist on handheld or mobile targets.
+**Name entry.** Three characters, button-driven: up/down cycles the current character through the alphabet, left/right moves the cursor, ❎ confirms. `btnp()` auto-repeat timing is tuned via `0x5f5c` (delay, 16) and `0x5f5d` (interval, 5). Three characters matches the length of every AI-assigned nickname (DUM / SKR / WHR / PLR). Keyboard input (`stat(30)`/`stat(31)`) is not used in shipped code: it requires devkit mode, displays a warning banner to BBS players, and does not exist on handheld or mobile targets. Mouse input is excluded for the same reasons.
 
-**Pre-match choice screen.** Bargaining's choice system is the only component in the game that takes structured player input during a match setup, and the largest single piece of act-specific code. It renders two labelled options on opposite halves of the playfield, tracks which is highlighted from the player's paddle position, and commits on button press. It runs inside `level` as a gate ahead of the match rather than as a top-level state, so the dialogue window and palette stay live behind it. Each confirmation fires a game event that advances the narrative engine to the next choice Section.
+**Pre-match choice screen.** Bargaining's choice system is the only component in the game that takes structured player input during a match setup, and the largest single piece of act-specific code. It renders two labelled options on opposite halves of the playfield, tracks which is highlighted from the player's paddle position, and commits on button press. It runs inside `level` as a gate ahead of the match rather than as a top-level state, so the console and palette stay live behind it. Each confirmation fires a game event that advances the narrative engine to the next choice Section.
 
-**Score display.** Two digits per side drawn in the upper playfield, mirroring the original's placement either side of the net. Scores are owned by the `pong` instance and persist through `attract`, where they show the previous match's result.
+**Score and label display.**
+
+| Element | Placement |
+|---|---|
+| Score digits | `\^w\^t` — wide + tall, 8 × 12 px, solid, at y = 8. **Not** `\^p` (pinball), which adds stripey mode and renders the digits dotted; the original machine's score is solid block numerals |
+| Score positions | `x = 42` and `x = 87` are the field **inner** edges, not left edges. The left score is right-aligned onto its edge so the pair stays symmetric about the net at any digit count |
+| Nickname labels | `com` at x = 8, the player's nickname at x = 108, both at y = 1 — above `miny = 6`, so no paddle can reach them. Drawn in `level` only, and only when the act sets a nickname, so Denial shows neither |
+| Completion badge | `HIGHSCORE` at y = 2 with the name at y = 9, centered, drawn in `attract` only |
+
+Scores are owned by the `pong` instance and persist through `attract`, where they show the previous match's result.
 
 ### The Pong Engine
 
@@ -436,17 +489,19 @@ Vertical and horizontal velocity come from two completely independent sources, e
 
 **Horizontal speed** is set by a rally hit counter with three discrete tiers. There is no continuous acceleration.
 
-| Rally hit count | Tier | Speed |
-|---|---|---|
-| < 4 | 1 | 0.341 px/frame |
-| 4–11 | 2 | 0.683 px/frame |
-| ≥ 12 | 3 | 1.024 px/frame |
+| Rally hit count | Tier | Derived from hardware | Shipped (× 1.4) | Cross-court |
+|---|---|---|---|---|
+| < 4 | 1 | 0.341 px/frame | **0.477** | 3.07 s |
+| 4–11 | 2 | 0.683 px/frame | **0.956** | 1.53 s |
+| ≥ 12 | 3 | 1.024 px/frame | **1.434** | 1.02 s |
 
-The counter saturates at 12 and resets to tier 1 whenever a point is scored or a new match begins. A full cross-court traverse takes **4.3 s / 2.1 s / 1.4 s** at the three tiers.
+The counter saturates at 12 and resets to tier 1 whenever a point is scored or a new match begins. **Cross-court is the 88 px paddle-to-paddle separation, not the 128 px screen width** — timing wall-to-wall gives roughly 1.45× those figures and will look like a failure on correct code.
 
-**Vertical speed** is set solely by which of the paddle's eight zones the ball strikes. The paddle is 6 px tall, subdivided into 8 zones, which map to 7 distinct return velocities:
+**The 1.4× multiplier is a playability decision, playtested rather than derived.** A single global `ball_scale` multiplies both the horizontal tiers and the vertical zone velocities, so the 42-vector model and every return angle carry over exactly — only the clock changes. The derived column stays on record because it is the derivation; 1.4 is a multiplier sitting on top of it.
 
-| Zone (top first) | Vertical velocity |
+**Vertical speed** is set solely by which of the paddle's eight zones the ball strikes. The paddle is 6 px tall, subdivided into 8 zones, which map to 7 distinct return velocities. Every value below is multiplied by the same `ball_scale`, which is why the angles are unaffected:
+
+| Zone (top first) | Vertical velocity (derived) |
 |---|---|
 | 1 | 1.171 px/frame up |
 | 2 | 0.780 up |
@@ -470,7 +525,7 @@ Because the two axes are independent, **the same paddle zone returns a different
 | ±2 | 66.4° | 48.8° | 37.3° |
 | ±3 (edges) | 73.7° | 59.7° | 48.8° |
 
-Implemented as a flat lookup — 7 vertical values × 3 horizontal values. No trigonometry, no per-hit angle math.
+Implemented as a flat lookup — 7 vertical values × 3 horizontal values. **No trigonometry, no per-hit angle math.** The angle table is a consequence, not an input, and is unchanged by `ball_scale`.
 
 **There is no spin.** The original paddle is an analog potentiometer with no velocity signal anywhere in the circuit, so direction of travel at contact cannot and does not affect the return. Return angle is determined entirely by zone and tier.
 
@@ -478,12 +533,14 @@ Implemented as a flat lookup — 7 vertical values × 3 horizontal values. No tr
 
 | Rule | Behavior |
 |---|---|
-| Delay | ~1.7 s between the point being scored and the ball reappearing |
+| Delay | 102 frames (~1.7 s) between the point being scored and the ball reappearing |
 | Position | Just right of the net — **x = 66**, two pixels clear of it |
 | Direction | Horizontal direction is unchanged by a miss, so **the ball is served toward whoever missed it** |
 | Vertical velocity | Whatever it was at the moment of the miss |
 | Vertical position | The ball continues to travel and bounce vertically, invisibly, throughout the serve delay — so its height on reappearance is effectively arbitrary. This is why the original's serve feels random, and it is reproduced deliberately |
-| First serve of a match | Always maximum vertical speed (±1.171 px/frame), the steepest angle the model can produce, at horizontal tier 1 |
+| First serve of a match | Always maximum vertical speed, the steepest angle the model can produce, at horizontal tier 1 |
+
+**One exception to the direction rule:** Bargaining's third choice can set `com_serves_every_point`, which forces the serve toward the **player** every time, overriding the hardware behavior so the player can never make COM run down a serve. Everywhere else the rule is absolute.
 
 #### Collision
 
@@ -491,17 +548,30 @@ Implemented as a flat lookup — 7 vertical values × 3 horizontal values. No tr
 |---|---|---|
 | Walls | Top/bottom playfield bounds and both paddles share one collidable shape. In `attract` two side walls are added so the ball bounces off all four edges; in `level` they are removed and the sides become scoring exits | `walls[]` — `x, y, width, height` |
 | Model | A single model throughout all five acts: line-segment intersection between the ball's per-frame movement vector and each wall's near edge, expanded by ball radius. Resolves corners as reliably as flat edges. Chosen because it most closely matches the original hardware's rectangle-region approach, and because it is inherently tunneling-proof at sub-pixel speeds | `ball_intercept()`, `intercept()` |
+| Paddle contacts | **Always reverse horizontally**, whichever face was struck. The hardware detects coincidence with a rectangular region and has no faces at all; treating a top/bottom contact as a vertical-only bounce lets the ball carry through the paddle | |
 | Multi-ball | The engine operates on a collection of balls, not a single instance, so Anger's three tests are configuration rather than new code. Each ball carries its own position, velocity, tier counter and behavior mode | `balls[]` |
 
-Inner-loop discipline for the swarm: cache globals and table fields into locals, use numeric `for` rather than `foreach`, reject with a cheap AABB test before the exact segment test, and never call `sqrt()` — compare squared distances.
+Inner-loop discipline for the swarm: cache globals and table fields into locals, use numeric `for` rather than `foreach`, reject with a cheap AABB test before the exact segment test, break on the first hit, and never call `sqrt()` — compare squared distances.
+
+#### Paddle response
+
+Shipped values: **player `paddle_accel = 0.3`, `paddle_max_speed = 3`**; COM `0.08` / `2.5`. These are playtest values, not derived. Two ratios govern how they feel, and are the thing to reason about when retuning:
+
+- **R** = paddle max speed ÷ the ball's steepest vertical (1.171 × `ball_scale`) = **1.82**. The floor is R ≥ 1.0, below which a steepest-angle ball is vertically unreachable.
+- **T** = paddle max speed ÷ accel = **10 frames** to full speed. **Overshoot is governed by T, not R** — there is no momentum on release, so the smallest possible correction is bounded by ramp length. At 0.3 a 4-frame tap moves 3.0 px, half a paddle; at 0.8 the same tap moves 7.8 px. That difference is what makes deliberate zone aiming possible.
+
+The paddle must also be able to cross the 90 px field inside a tier-3 flight (61 frames). It does, in 35 — a 1.75× margin.
+
+**Paddle speed is coupled to ball speed.** Both values scale linearly with `ball_scale`, calibrated at `BALL_CAL = 1.4`, holding R and T invariant at any ball speed. This is a tuning device: it keys off `ball_scale`, **not** off the rally tier, and is inert at the default. Deliberately not tier-reactive — a tier change alters only horizontal speed, so the ball's vertical speed and therefore the paddle's tracking requirement are identical at every tier, and coupling to tier would cancel the difficulty ramp. **If `1.4` is ever folded into the speed tables, `BALL_CAL` must become 1 in the same change**, or the paddle silently drops to 2.14 / 0.21.
 
 #### AI
 
-| Component | Behavior | Key variables |
-|---|---|---|
-| Difficulty tiers | Discrete tiers, each pairing a reaction delay with an aiming error | `ai_levels[]`, `ai_reaction`, `ai_error` |
-| Tier selection | `self_balancing` mode indexes the tier by score differential, so COM weakens as he pulls ahead and sharpens as he falls behind. `fixed` mode holds one tier for the whole match | `ai_mode`, `ai_tier` |
-| Targeting | Predicts the ball's future intercept point rather than tracking it live; re-predicts only on direction change or after enough reaction time has elapsed; jitters the aim by the current tier's error, scaled by how close the ball is | `predict()`, `predict_wall` |
+| Component | Behavior |
+|---|---|
+| Difficulty tiers | 17 discrete tiers, each pairing a reaction delay in frames with an aiming error in pixels — from `{12, 1}` (sharpest) to `{108, 80}` (weakest) |
+| Tier selection | `self_balancing` indexes the tier as `9 + ((COM score − handicap) − player score)`, clamped to the table, so COM weakens as he pulls ahead and sharpens as he falls behind. Tier 9 is the tied setting. `fixed` holds `ai_tier` for the whole match |
+| Targeting | Solves the ball's intercept height algebraically against the paddle face and reflects it off the top/bottom bounds, rather than tracking the ball live. Re-predicts only when the ball changes direction or the tier's reaction delay has elapsed. Aim is jittered by the tier's error scaled by how far the ball still has to travel, so COM converges as the ball approaches |
+| Scope | Tracks `balls[1]` only, and idles the paddle whenever that ball is moving away or is in serve delay |
 
 Acceptance is the only act that uses `fixed` mode. See Game Design → [How COM plays](#how-com-plays--fairness-as-a-story-mechanic).
 
@@ -509,14 +579,16 @@ Acceptance is the only act that uses `fixed` mode. See Game Design → [How COM 
 
 | Element | Implementation |
 |---|---|
-| Per-act palette | **Two** 16-byte tables per act — the base display palette at `0x5f10` and the scanline palette at `0x5f60` — each written with a single multi-value `poke()`. Because they target the *display* palette they recolor the entire frame including already-drawn pixels, at zero per-object cost. Elements draw in **role indices** — `0` background, `1` paddle/net, `2` ball, `3` score/nickname/dialogue text — which the tables map onto each act's real colors. A display-palette swap remaps *stored pixel values*, so anything needing its own color needs its own index; paddles, net and ball sharing one color would be indistinguishable to the remap. Both tables must be swapped together on act load |
-| Palette contrast rule | A scanline-palette entry must remain distinguishable from the **darkened background**, not merely be lower in luminance. PICO-8 has only two greens, so Bargaining's bright-green score has no darker sibling that isn't its own background — darkening it to `3` made the score vanish on alternate lines. Where no darker color survives the test, shift hue or leave the entry undarkened |
-| CRT scanlines | Per-line palette hardware: `poke(0x5f5f, 0x10)`, scanline palette at `0x5f60`–`0x5f6f`, per-line selection bitfield at `0x5f70`–`0x5f7f`. **Scoped to the score and the terminal band — never the game area.** Two mechanisms enforce this together: the bitfield enables only the score's rows and rows 96–127, and the scanline palette is *identity* for background, paddles and ball, so no enabled row can tint them whatever else changes. Density 1/8, with a slow phase crawl and an infrequent (7–17 s) horizontal tear that sweeps in roughly half a second. **Rationale:** a faithful scanline is impossible at this resolution — the original's 246 scanlines map onto 96 rows, so a real scanline pair is finer than one pixel we can draw, and anything we render is ~2.5× too coarse. An earlier full-screen version at 50% coverage, animated, caused eye strain and posed a photosensitivity risk. Paddles, net and ball are plain solid color. Two caveats: `0x5f60`–`0x5f6f` is shared with `fillp`'s secondary palette, so the two cannot both be used; and **these addresses are undocumented in the PICO-8 manual** (confirmed absent in 0.2.7), so behavior should be re-verified against any future release |
-| Score digits | `\^w\^t` — wide + tall, 8 × 12 px, solid. **Not** `\^p` (pinball), which adds stripey mode and renders the digits dotted; the original machine's score is solid block numerals |
-| Phosphor glow | Three-state per-act axis `phosphor_mode` — `off` / `ball` / `full` — not a boolean, because the two techniques turned out to be different design choices rather than two implementations of one idea. **`full`** blends the whole previous frame, stashed in the (otherwise unused) spritesheet and redrawn beneath the new frame through a dim mapping where every colour funnels `paddle`/`ball`/`score` → `trail1` → `trail2` → background, so nothing can leave a permanent smear. Everything that moves glows, including score digits and dialogue text. **Measured at 29% of frame** with one ball and static dialogue, against the ~27% predicted below. **`ball`** trails only the ball, from a three-slot position history sampled every 3 frames, and costs **4%**. Enabled in Denial, Bargaining, Depression and Acceptance; `off` in Anger, where the frame goes to the swarm instead |
-| Trail separation rule | A trail dot is drawn only when total displacement over the sample window is **≥ 2 px**. Below that it cannot separate from a 2 × 2 ball and reads as a *fatter ball* rather than a trail — which is also physically correct, since a slow spot on a CRT overlaps its own afterglow and brightens rather than smears. The effect is therefore absent on slow flat rallies and lengthens with speed |
-| Palette reset hazard | `pal()` with no arguments resets **all three** palettes — draw, display *and* secondary — wiping both the act's display palette at `0x5f10` and the scanline palette at `0x5f60`. Restore individual draw entries explicitly instead. The symptom is an act rendering in raw role indices: green-on-black |
-| Nickname UI | Text in the upper screen corners from Anger onward, populated by the narrative system |
+| Role indices | Everything draws in **role indices**, which the palette tables map onto each act's real colors: `0` background, `1` paddle/net, `2` ball, `3` score/nickname, `4` trail 1, `5` trail 2, `6` console text, `7` console band background. A display-palette swap remaps *stored pixel values*, so anything needing its own color needs its own index — paddles, net and ball sharing one color would be indistinguishable to the remap |
+| Per-act palette | **Two** 16-byte tables per act — the base display palette at `0x5f10` and the scanline palette at `0x5f60` — each written with a single multi-value `poke()`. Because they target the *display* palette they recolor the entire frame including already-drawn pixels, at zero per-object cost. **Both must be written together on act load**, or the scanlines keep the previous act's colors |
+| Two palette surfaces | `ACT_PALETTES` (the game surface) and `CLI_PALETTES` (the console surface) are separate tables sharing one index, so the band's background and text are controllable independently of the act. `CLI_PALETTES` rows are `{bg, text, text_dark}`, and the console background does **not** darken under scanlines, matching how the screen background behaves. A **sixth row** exists in both for attract: attract and Denial otherwise share palette 1, and the console could not then be green at attract and white in Denial. Attract is the only place the two surfaces disagree — console background `2` against a screen background of `0`, with green text. Inside an act the console text color equals the act's score color, which is what makes the console inherit COM's palette mechanically rather than by a branch |
+| Palette contrast rule | A scanline-palette entry must remain **distinguishable from the darkened background**, not merely be lower in luminance. PICO-8 has only two greens, so Bargaining's bright-green score has no darker sibling that isn't its own background — darkening it made the score vanish on alternate lines. The same trap applies to console green, whose only darker sibling *is* Bargaining's background, so a console line written into Bargaining needs its dark entry changed first. Where no darker color survives the test, shift hue or leave the entry undarkened |
+| CRT scanlines | Per-line palette hardware: `poke(0x5f5f, 0x10)`, scanline palette at `0x5f60`–`0x5f6f`, per-line selection bitfield at `0x5f70`–`0x5f7f`. **Scoped to the labels, the score and the console band — never the game area.** Enabled rows are **1–19** and **96–127**. Two mechanisms enforce this together: the bitfield, and the scanline palette being *identity* for background, paddles and ball, so no enabled row can tint them whatever else changes. Density 1/8, with the phase advancing one row every 12 frames. **Rationale:** a faithful scanline is impossible at this resolution — the original's 246 scanlines map onto 96 rows, so a real scanline pair is finer than one pixel we can draw, and anything we render is ~2.5× too coarse. An earlier full-screen version at 50% coverage, animated, caused eye strain and posed a photosensitivity risk. Two caveats: `0x5f60`–`0x5f6f` is shared with `fillp`'s secondary palette, so the two cannot both be used, and **these addresses are undocumented in the PICO-8 manual** (confirmed absent in 0.2.7), so behavior should be re-verified against any future release |
+| Horizontal tear | Every 7–17 s a 6-row band is displaced 2 px horizontally and sweeps up the screen in roughly half a second. Applied only to scanline-enabled rows, so the playfield never tears |
+| Phosphor glow | On/off per act, and **on in every act**. The whole previous frame is stashed in the otherwise-unused spritesheet (`memcpy(0x0000, 0x6000, 0x2000)`) and redrawn beneath the new frame with `sspr` through a dim mapping. There is **no `cls()`** on this path — the dimmed previous frame *is* the background. Costs ~24% of frame in normal play |
+| Phosphor funnel — a trap | The dim mapping funnels roles `1`/`2`/`3`/`6` → trail 1 → trail 2 → background. **Anything outside that set maps to itself, never fades, and leaves a permanent smear on the stashed frame.** Any new role must be added to both the dim mapping and the restore below it. The one exception is a role fully overdrawn every frame — the console band background is a `rectfill`, so it is deliberately left out. The consequence is that dialogue *text* does not glow; in practice the loss is small, since static text's dimmed copy sits exactly under the bright one and was already invisible, and only the scroll-up smear and cursor-blink trail are gone |
+| `palt(0, false)` is required | The blit is `sspr`, and color 0 is transparent to sprite drawing by default, so every background pixel of the blit is a no-op and the screen is never actually cleared — PICO-8's own boot console text persists under the playfield indefinitely. Set once at init, alongside `memset(0x0000, 0, 0x2000)` to stop the spritesheet data flashing on frame 0. `cls()` is **not** the fix: it costs 2,052 cycles/frame to clear pixels the blit overwrites anyway |
+| `pal()` reset hazard | `pal()` with no arguments resets **all three** palettes — draw, display *and* secondary — wiping both the act's display palette at `0x5f10` and the scanline palette at `0x5f60`. Restore individual draw entries explicitly instead. The symptom is an act rendering in raw role indices: green-on-black |
 
 #### Audio
 
@@ -528,62 +600,88 @@ Reproducing the original's three sounds, all of which were taps off the vertical
 | Bounce | Ball contacts the top or bottom bound | ~246 Hz | ~16 ms |
 | Score | Ball passes a paddle and exits the field | ~246 Hz | ~240 ms |
 
-All three are muted in `attract`. The narrative engine adds a short cue per printed character or line.
+All three are muted in `attract`.
 
-### The Narrative / Dialogue Engine
+**Audio is a human-created asset.** The three sounds above are transcribed from documented reference specifications (frequency and duration), which is transcription rather than authorship, and they are in bounds. Everything else is not. The per-character typewriter cue therefore exists as a **hook that is deliberately silent** — the call site is wired and the sound is left for the author. The same boundary applies to dialogue and to art.
+
+### The Narrative Engine
 
 **Data model:**
 
 | Object | Scope |
 |---|---|
 | `stage` | One per act, plus the pre-Denial Intro — six in total. The Intro is owned by Denial's `level`, which loads it first and swaps to Denial's own `stage` when the Intro's close trigger fires and the score resets |
-| `section` | One open/close cycle of the CLI window |
-| `line` | One rendered line of output |
+| `section` | One continuous run of lines, entered by a trigger |
+| `line` | One rendered line of output, carrying its own hold duration |
 
-Each act's `stage` plugs in its own state machine (`init`/`change_state`/`update`/`states`) rather than forking a base class, so per-act behavior — Denial's score-checkpoint branching against Anger's linear gated sequence — is authored independently against a shared framework.
+Each act's `stage` plugs in its own state machine against a shared framework rather than forking a base class, so per-act behavior — Denial's score-checkpoint branching against Anger's linear gated sequence — is authored independently.
 
-**Trigger types**, per the Dialogue Trigger Catalog:
+**Authoring surface:**
+
+| Call | Behavior |
+|---|---|
+| `stage:section(lines)` | Extends the normal flow |
+| `stage:branch(lines)` | Appends a section **outside** the flow, reachable only when the match resolves — an ending cannot be walked into |
+| `stage:goto_section(i)` | Switches content mid-print, pushing the partial line into scrollback. This is how a game event interrupts a line |
+| `stage:machine()` | Runs every frame before line advance and can watch any game state |
+| `stage:init()` | Called by `stage:reset()` on every act load, so per-act state starts clean |
+| `stage.on_complete` | Fires when a stage finishes. The act transition waits on the win/lose branch, so COM gets the last word before the game advances |
+
+**`win_section` means the *player* wins.** `stage:resolve(w)` takes the raw winner id (`2` = player, `1` = COM) and the naming is the only thing carrying that meaning — wiring the branches to the opposite triggers is a silent failure that reads as authored lines being wrong.
+
+**Trigger types:**
 
 | Trigger type | Behavior | Example |
 |---|---|---|
-| Timed | Auto-advances after a duration (Short / Med / Long) | Default line-advance |
-| Game event | Advances or opens in response to gameplay state | Score checkpoint reached; act transition |
+| Timed | Auto-advances after a duration held **after** the line finishes typing. Short / Med / Long = **45 / 90 / 180 frames** (0.75 / 1.5 / 3 s) | Default line-advance |
+| Game event | Advances or switches content in response to gameplay state | Score checkpoint reached; act transition |
 
-**Textbox behavior:**
+All timers are frame-counted at 60 fps, never `time()`-based.
 
-| Property | Definition |
+**The console surface (`term`):**
+
+| Member | Behavior |
 |---|---|
-| Position | Occupies the 32-px terminal band at rows 96–127, beneath the playfield |
-| States | `closed → opening → open → closing` |
-| Motion | Slides up from the bottom edge into the band on open, back down on close |
-| Text reveal | Letter-by-letter typewriter effect, blinking cursor, rolling terminal scrollback |
-| Callback | Notifies the owning `level` when each animation completes, so the next Section can load |
-| Audio | Short cue per printed character or line |
+| `say(text, voice, instant)` | Word-wraps to 31 columns and queues. `instant` prints without the reveal, used for the boot banner. Pushes a blank row when the voice changes and the band already has content |
+| `clear()` | Empties the scrollback. Called at stage end only |
+| `done()` | True when the current line has finished revealing and nothing is queued |
+| `rate` | Frames per character, set from the act's `cli_rate`; default 2 (~30 cps) |
 
-Because the band sits below the playfield rather than over it, no transparency is required and gameplay is never occluded.
+**Geometry.** Rows 96–127 inclusive is **32 rows**. Five text lines at y = 97 / 103 / 109 / 115 / 121, ending at row 125 — four retained scrollback rows plus the line currently revealing. 31 columns from x = 2.
 
 ### Resource budget
 
 | Resource | Ceiling | Notes |
 |---|---|---|
 | Code tokens | **8,192** | A whole string counts as **1 token**, so dialogue is nearly free here |
-| Characters | **65,535** | **This is the real constraint on dialogue volume** — every line of COM's script spends against it directly |
+| Characters | **65,535** | **This is the real constraint on dialogue volume** — every line of COM's script spends against it directly, and so does every character of engine code |
 | Compressed code | 15,360 bytes | Only enforced for `.p8.png` / `.p8.rom` export |
-| Sprites | 256 | |
+| Sprites | 256 | The spritesheet is used as the phosphor frame buffer, not for art |
 | SFX / music | 64 / 64 | |
-| CPU | **139,810 cycles per frame** at 60 fps | Half the 30 fps budget |
+| CPU | **139,810 cycles per frame** at 60 fps | |
 
-The two budgets that actually bind are **characters** (dialogue) and **CPU during Anger's swarm**. Estimated worst-case frame:
+**Measured frame cost:**
 
-| Load | Cycles | % of frame |
-|---|---|---|
-| `cls()` | 2,052 | 1.5% |
-| 40 balls, swept collision | ~20,000 | ~14% |
-| Drawing 40 balls | ~1,500 | ~1% |
-| Scanlines | ~0 | ~0% |
-| Phosphor *(disabled in Anger)* | ~33,000 | ~24% est. / **29% measured** (`full` mode; `ball` mode measures 4%) |
+| Case | % of frame |
+|---|---|
+| Normal single-ball play, phosphor on | **~24%** |
+| 40 balls at tier 3, phosphor off | **12%** |
+| 40 balls at tier 3, phosphor on | **40%** |
 
-Anger therefore runs at roughly **17%** of frame before dialogue, AI and paddle costs. The four acts that do run phosphor carry it against a single ball rather than forty, landing near **27%**. Both figures are estimates derived from published per-operation cycle costs rather than measurements, and the cycle-per-frame convention used here (2²³ cycles/second ÷ 60) is the community reading of the manual's "8 MHz virtual CPU," not a figure the manual states directly.
+The 40-ball figure is a worst-case stress configuration rather than a design decision about swarm size. Note that the cycles-per-frame convention used here (2²³ cycles/second ÷ 60) is the community reading of the manual's "8 MHz virtual CPU," not a figure the manual states directly.
+
+### Deliberate divergences from the 1972 hardware
+
+Flagged so they don't get "fixed":
+
+| Divergence | Why |
+|---|---|
+| Paddle control is buttons with acceleration, not an analog knob | Faithful reproduction needs mouse input, unavailable on handhelds. Momentum approximates the felt experience of a physical control better than fixed-speed buttons |
+| Ball speed is **1.4×** the derived hardware speed | Playability, playtested. Applied as one global multiplier so every angle carries over exactly |
+| The net is centered at x = 64 | The original picture sits slightly left of true center — a documented hardware defect. Meta Pong centers it and places paddles symmetrically at 44 px either side |
+| Ball, net and paddle *width* are rounded up | Strict scaling would put all three below one pixel |
+| A 32-row console band exists at all | It replaces 32 rows of playfield, which is why the playfield is 128×96 |
+| CRT scanlines are scoped, not full-screen | A faithful scanline is finer than one pixel at this resolution; full-screen coverage caused eye strain and posed a photosensitivity risk |
 
 ---
 
@@ -800,4 +898,3 @@ Ordered by technical authority:
 - **Class diagram:** [Game Class Relationships](https://drive.google.com/file/d/10m8-LnTl3KZsYhIZ8uv-d-73zMB_cP55/view?usp=sharing)
 - **PICO-8 documentation:** [manual](https://www.lexaloffle.com/dl/docs/pico-8_manual.html) · [changelog](https://www.lexaloffle.com/dl/docs/pico-8_changelog.txt) · [PICO-8 Wiki memory map](https://pico8wiki.com/index.php?title=Memory)
 - **Helpful development and math guides:** [Javascript Pong Tutorial](https://codeincomplete.com/articles/javascript-pong/) · [Machine Specs](https://www.arcade-history.com/?n=pong&page=detail&id=2007)
-- **Issue tracker:** [github.com/akinlin/Pico_Games/issues](https://github.com/akinlin/Pico_Games/issues)
