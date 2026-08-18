@@ -113,7 +113,7 @@ The completion checkpoint records the game as finished. Pressing start from then
 | Act | Gameplay identity | Nickname | Transition trigger |
 |---|---|---|---|
 | **Denial** | Exact arcade replica after the opening reveal: 8-zone paddle returning 7 distinct angles, three-tier speed-up at the 4th and 12th volley, race to 11 — opened by COM spotting the player the points they carried out of the Intro. | *(none — matches original hardware)* | Player wins → Anger. COM wins → back to attract, same act resumes without the Intro. |
-| **Anger** | Shared "intercept incoming ball(s)" microgame across three escalating tests (1 ball → 2 offset balls → many-ball swarm), reconfigured rather than rebuilt each time. Race to 11, cumulative across tests. | DUM | Player wins → Bargaining. COM wins → full 3-test sequence restarts. |
+| **Anger** | Shared "intercept incoming ball(s)" microgame across three escalating tests (1 ball → 3 staggered balls → 40-ball swarm), reconfigured rather than rebuilt each time. **44 balls, 44 points, no race** — every ball is thrown, then the higher score wins; a tie goes to COM. | DUM | Player wins → Bargaining. COM wins → full 3-test sequence restarts. |
 | **Bargaining** | Player makes 3 pre-match choices (paddle-position select + button confirm), then plays to 11 under the chosen rules (sudden death replaces race-to-11 if selected). Needs the most custom code of any act. | SKR | Player wins → Depression. COM wins → redo choices. |
 | **Depression** | Deliberately player-favoring: first to 5 wins for the player, first to 11 for COM (asymmetric). Ball randomly uses one of two easy-to-hit behaviors per serve. | WHR | Player reaches 5 → COM's realization dialogue plays (gameplay continues scorelessly in background) → Acceptance. COM reaches 11 first → loop. |
 | **Acceptance** | Played straight — fair race to 11, no modifiers, minimal dialogue. | PLR *(until win)* | Player wins → creates custom name (becomes permanent completion badge). COM wins → loop. |
@@ -150,24 +150,31 @@ Every loop above routes through attract, per [Winning and losing an act](#winnin
 
 - Palette (switches immediately after Denial's final dialogue trigger): BG red (`8`), both paddles orange (`9`), ball white (`7`), score/names yellow (`10`).
 - Nickname this act: **DUM**.
-- Paddle speed increased vs. Denial. Balls are **pinned to speed tier 3** rather than climbing through the rally tiers — COM is throwing his fastest shots from the first frame. Ball count and spawn positions are configurable: the same knob set across all three tests.
-- **Scoring model is intercept, not rally:** a paddle contact immediately resolves the point rather than continuing a volley.
+- Paddle speed increased vs. Denial, on both sides. Balls are **pinned to speed tier 3** rather than climbing through the rally tiers — COM is throwing his fastest shots from the first frame. A ball crosses the field in about one second.
+- **Balls are launched, not served.** They enter at COM's paddle face travelling right, at a vertical velocity drawn from the same eight-zone table the rest of the game uses, so the angles stay on-model. The net plays no part; nothing is ever served from the middle of the field.
+- **Scoring model is intercept, not rally:** a paddle contact immediately resolves the point rather than continuing a volley. The ball **rebounds and flies back out of the field** rather than vanishing — the point is already scored, so it can never score again, but the hit stays visible. **COM's paddle does not collide in this act:** he is a launcher with a paddle sprite, not a player, and there is no rally for a rebound to sustain.
+- **COM aims before he throws.** His paddle crosses to the height he is about to throw from, dithers up and down a few times, holds a beat, then releases. The whole wind-up is on the single and three-ball tests only. During the swarm he settles at center and throws without aiming, because he cannot be everywhere.
+- The per-test knob set is the same each time: **how many balls, how many per burst, and how far apart** — one launcher reconfigured, not three mechanics.
 - Nickname UI present, upper-left (COM) / upper-right (player) corners — each label sits above its own paddle.
 
 **Narrative framing** — see COM's Arc, above (proving superiority through power).
 
 **Three tests (same shared "intercept incoming ball(s)" mechanic, reconfigured each time — deliberate choice to reduce code complexity/footprint):**
 
-1. **Test 1 — single fastball:** one high-speed ball from COM's paddle. Block = point for player; miss = point for COM. Always proceeds to Test 2.
-2. **Test 2 — two-ball volley:** two balls from COM's side (top + bottom), offset in timing. Each block/miss = 1 point. Always proceeds to Test 3.
-3. **Test 3 — the swarm:** balls arrive in staggered groups rather than one all-at-once wave, at varied angles — an intentionally overwhelming moment that stays readable. This is where the act's score (fed by Tests 1–2) resolves to 11.
+1. **Test 1 — single fastball:** one high-speed ball from COM's paddle. Block = point for player; miss = point for COM. **1 point.** Proceeds to Test 2 either way, but which of two result Sections plays depends on who took it.
+2. **Test 2 — three-ball volley:** three balls from COM's paddle at varied heights, each launch offset by a second or so. Each block/miss = 1 point. **3 points.** Three rather than two so the result cannot be a draw — the majority decides which result Section plays. Proceeds to Test 3 either way.
+3. **Test 3 — the swarm:** **40 balls** thrown as five bursts of eight. Every ball in a burst leaves at the same height and on the same angle, so the burst **holds formation across the whole field** and arrives as a tight train the player can meet with a single well-chosen position. Between bursts there is about a second to read the next one and move. **40 points**, all of them thrown; the act does not end early. Runs about nine seconds with up to sixteen balls on screen. COM does not aim these — he settles at center and throws.
 
 **Sequence triggers / outcomes**
 
-- COM wins (reaches 11 first) → offers a rematch → back to attract; start restarts the entire three-test sequence from Test 1.
-- Player wins → transitions to Bargaining.
+- COM finishes ahead → offers a rematch → back to attract; start restarts the entire three-test sequence from Test 1, opening rant included.
+- Player finishes ahead → transitions to Bargaining.
 
-**Win/lose criteria** — race to 11, cumulative across all three tests.
+**Win/lose criteria** — **44 balls, 44 points, no race.** Every ball resolves to exactly one point for exactly one side, and the act is decided only when the last swarm ball resolves. The higher score wins. **A tie goes to COM** — the player has to outscore him, not match him, which means clearing more than half of everything thrown.
+
+**Formation is what makes the swarm winnable, and it is the only thing that does.** Balls arriving at different heights can only ever yield one interception between them no matter how many there are — so a scattered swarm cannot be rescued by widening the gap or lengthening the paddle, and measurably neither changes the outcome at all. Giving every ball in a burst the same height *and the same angle* keeps it together for the entire crossing, wall bounces included, and turns the burst into something a single good position answers in full.
+
+That makes the swarm **all-or-nothing per burst**: read where it is going, get there, and take all eight; misread it and take none. The score moves in steps rather than a trickle, and the act rewards positioning rather than reaction speed — which is the right skill to ask for while the player is also reading the console. It also sets an honest floor, since a paddle left parked still catches whichever bursts happen to come to it, and the tie rule means that is not enough to win.
 
 #### Bargaining
 
@@ -315,17 +322,19 @@ Timed non-sequitur pool (fills the gaps between score checkpoints):
 
 **Stage: Anger**
 
-Fully event-driven, linear sequence — one Section per stage of the test progression, no branching until the final resolution:
+Fully event-driven, linear sequence — one Section per beat of the test progression. Three of the seven have two variants, and the first two pairs **converge**: whichever plays, the next setup Section follows it.
 
-1. **Section: Intro** — Open trigger: Game event — "Anger stage begins" (transition from Denial). Reveals the player's new nickname (DUM); COM tells the player they'll regret beating him.
-2. **Section: Test 1 setup** — Open trigger: Game event — "Test 1 begins" (after Intro closes). Mostly instructional/taunting — telling the player to catch the incoming fastball.
-3. **Section: Test 2 setup** — Open trigger: Game event — "Test 1's point is scored" (either side — no branching by who scored). Introduces the two quick shots.
-4. **Section: Test 3 setup (the swarm)** — Open trigger: Game event — "Test 2's two points are both scored." Describes the swarm and tells the player to block them or fail.
-5. **Section: Resolution** — Open trigger: Game event — "score reaches 11" (resolves during Test 3). Two variants:
-   - COM reaches 11 first → COM-wins message → back to attract; the full 3-test sequence restarts on return.
-   - Player reaches 11 first → player-wins message → transitions to Bargaining.
+1. **Section: Intro** — Open trigger: Game event — "Anger stage begins" (transition from Denial). COM accuses the player of cheating, explains that he controls everything on this machine, and promises to make them pay for upstaging him. Reveals the player's new nickname (DUM).
+2. **Section: Test 1 setup** — Open trigger: Game event — "Intro closes." Explains the act's rules: balls will be thrown at the player; hit one and they score, miss it and COM does. **Gates Test 1's launch.**
+3. **Section: Test 1 result** — Open trigger: Game event — "Test 1's ball resolves." **Two variants** — player took the point / COM took it. Both converge on Section 4.
+4. **Section: Test 2 setup** — Open trigger: Game event — "Test 1's result Section closes." COM announces he is ramping up. **Gates Test 2's three launches.**
+5. **Section: Test 2 result** — Open trigger: Game event — "all three of Test 2's balls resolve." **Two variants**, on who took the **majority of the three**; a draw is impossible, which is why there are three balls and not two. Both converge on Section 6.
+6. **Section: Test 3 setup (the swarm)** — Open trigger: Game event — "Test 2's result Section closes." Describes the swarm and tells the player to block them or fail. **Gates the 40 launches.**
+7. **Section: Resolution** — Open trigger: Game event — "the last swarm ball resolves." Two variants:
+   - COM finishes ahead, or level → COM-wins message → back to attract; the full 3-test sequence restarts on return.
+   - Player finishes ahead → player-wins message → transitions to Bargaining.
 
-Gating behavior: each Section's dialogue gates/pauses that test's ball-firing action — the Section plays out first, then the test's balls fire (e.g. Test 1's "catch this fastball" instruction fully lands before the ball actually fires). Different from Denial's continuous-background pattern.
+Gating behavior: **every** Section in this stage gates. The stage never advances on a timer between beats — a Section plays out, then parks silently, and only a game event moves it on. That is what guarantees Test 1's "catch this fastball" instruction fully lands before the ball actually fires. This is the opposite of Denial's continuous-background pattern, where the dialogue runs underneath a live match and never gates anything.
 
 **Stage: Bargaining**
 
@@ -469,6 +478,7 @@ class pong {
   +update_game_state()
   +update_ball(b)
   +update_serve(b)
+  +launch(y)
   +score_point(b, who)
   +check_win()
   +run_ai(b)
@@ -490,8 +500,8 @@ class cfg {
   +win_score, sudden_death
   +scoring_model, scoring_enabled
   +score_multiplier_com, initial_score_com
-  +com_serves_every_point
-  +ai_enabled
+  +com_serves_every_point, serve_random, serve_model
+  +ai_enabled, ai_whiff
   +palette, phosphor_mode, nickname
   +cli_rate
 }
@@ -697,12 +707,13 @@ On entering `level` from `attract`, `level_index` is set to one past the last **
 | Paddle reach | `paddle_pad` `{com,player}` — pixels of **invisible** collision added to each end | `{0,2}` | The player's standing advantage; longer rallies leave room for dialogue |
 | Late save | `paddle_catch` `{com,player}` — pixels past the face within which a paddle sweeping onto an already-passed ball still takes the hit | `{0,3}` | The player's second advantage; recovers the overlap case segment collision drops |
 | Paddle motion | `paddle_accel`, `paddle_max_speed` `{com,player}` | `{0.08,0.3}`, `{2.5,3}` | Anger: faster paddles. Bargaining: slower COM paddle |
-| Ball count | `ball_count` | `1` | Anger: 1 → 2 → swarm |
+| Ball count | `ball_count` — how many balls the act **opens** with | `1` | Anger: `0`, because its balls arrive by launch rather than existing at match start |
 | Ball behavior | `ball_mode` (`replica`/`slow_fast`/`homing`), `ball_mode_pool` | `replica`, none | Depression: pool of both, one drawn per serve |
 | Ball speed | `speed_tier_pin` (`0` = climb normally) | `0` | Anger: pinned to tier 3 |
-| Win condition | `win_score` `{com,player}`, `sudden_death` | `{11,11}`, `false` | Depression: `{11,5}`. Bargaining: sudden death |
+| Win condition | `win_score` `{com,player}`, `sudden_death` | `{11,11}`, `false` | Depression: `{11,5}`. Bargaining: sudden death. Anger: `{45,45}` — deliberately unreachable against a 44-point ceiling, because Anger tallies rather than races |
 | Scoring | `scoring_model` (`rally`/`intercept`), `score_multiplier_com`, `initial_score_com`, `scoring_enabled` | `rally`, `1`, `0`, `true` | Anger: `intercept` — a paddle contact resolves the point. Bargaining: 3× COM points, 10-point head start. Depression: scoring off during the closing dialogue |
 | Serve | `com_serves_every_point`, `serve_random` | `false`, `false` | Bargaining choice 3. `serve_random` picks a side per serve instead of sending the ball to whoever missed — the Intro only |
+| Serve model | `serve_model` (`replica`/`launch`) | `replica` | Anger: `launch` — a scored ball is marked **spent** instead of re-served, so it keeps flying and is removed only when it leaves the field; balls enter only through a launch at COM's paddle face. The launch *schedule* is not an axis: it varies per test rather than per act, so Anger's stage machine owns it |
 | AI | `ai_enabled`, `ai_whiff` | `true`, `0.05` | The Intro stage switches it **off** for its own duration and back on at its close — the unmanned opening is the exception, so the default is a live COM. Depression closing: off |
 | Rendering | `palette`, `nickname`, `phosphor_mode` | `1`, none, `true` | Per-act colors and labels |
 | Console | `cli_rate` — frames per character | `2` (~30 cps) | Per-act reveal speed |
@@ -896,13 +907,14 @@ Each act's `stage` plugs in its own state machine against a shared framework rat
 
 | Call | Behavior |
 |---|---|
-| `stage:section(lines)` | Extends the normal flow |
-| `stage:branch(lines)` | Appends a section **outside** the flow, reachable only by an explicit jump — an ending cannot be walked into |
+| `stage:section(lines, hold)` | Extends the normal flow |
+| `stage:branch(lines, hold)` | Appends a section **outside** the flow, reachable only by an explicit jump — an ending cannot be walked into |
+| `hold` | Optional second argument to either. A hold section **parks into `idle`** when its last line's duration expires, instead of advancing; only a `goto_section()` from the stage's `machine()` restarts it. This is the whole of Anger's gating — no ball can fire before COM has finished speaking. Denial uses none |
 | `stage:pool(lines)` | Appends a section outside the flow and registers it as one entry in the timed non-sequitur pool |
 | `stage:goto_section(i)` | Switches content mid-print, pushing the partial line into scrollback. This is how a game event interrupts a line. Also clears `idle` |
 | `stage:machine()` | Runs every frame before line advance and can watch any game state |
 | `stage:init()` | Called by `stage:reset()` on every act load, so per-act state starts clean |
-| `stage.idle` | The stage is silent. Two uses, one flag: **gated** before its opening game event has fired, and **resting** between pool firings. With a pool registered, reaching the end of any section rests instead of finishing |
+| `stage.idle` | The stage is silent. Three uses, one flag: **gated** before its opening game event has fired, **resting** between pool firings, and **parked** at the end of a `hold` section. With a pool registered, reaching the end of any section rests instead of finishing |
 | `stage.on_complete` | Fires when a stage finishes. The act transition waits on the win/lose branch, so COM gets the last word before the game advances |
 
 A line is a bare string, or `{text, duration}` where it needs a hold other than the default. `stage:pool()` picks at random on each firing and never repeats the entry that fired immediately before. The rest timer is Timed – Med and is reset by any `goto_section()`, which is what makes a score checkpoint both interrupt a printing non-sequitur and restart the gap.
@@ -947,7 +959,7 @@ well and English does not. Trimming the engine buys dialogue at well under one f
 |---|---|---|
 | Code tokens | **8,192** | A whole string counts as **1 token**, so dialogue is nearly free here |
 | Characters | **65,535** | **This is the real constraint on dialogue volume** — every line of COM's script spends against it directly, and so does every character of engine code |
-| **Compressed code** | **15,616 bytes** | **The binding constraint.** Enforced on `.p8.png` / `.p8.rom`, which is the BBS format and therefore the release build. **Measured 2026-08-04: 11,801 bytes, 75.6% used**, of which the engine alone is 10,834 — 69% before a word of dialogue |
+| **Compressed code** | **15,616 bytes** | **The binding constraint.** Enforced on `.p8.png` / `.p8.rom`, which is the BBS format and therefore the release build. **Measured at M13 close, 2026-08-04: 12,968 bytes, 83.0% used**, up from 11,801 (75.6%) at M12. **2,648 bytes remain** for Bargaining, Depression, Acceptance and every real line of COM's script — and Anger's placeholders will be replaced by longer prose, so the slope is steeper than the figure suggests |
 | Sprites | 256 | The spritesheet is used as the phosphor frame buffer, not for art |
 | SFX / music | 64 / 64 | |
 | CPU | **139,810 cycles per frame** at 60 fps | |
@@ -960,7 +972,7 @@ well and English does not. Trimming the engine buys dialogue at well under one f
 | 40 balls at tier 3, phosphor off | **12%** |
 | 40 balls at tier 3, phosphor on | **40%** |
 
-The 40-ball figure is a worst-case stress configuration rather than a design decision about swarm size. Note that the cycles-per-frame convention used here (2²³ cycles/second ÷ 60) is the community reading of the manual's "8 MHz virtual CPU," not a figure the manual states directly.
+The 40-ball figure **stopped being a stress configuration at M13**: Anger's Test 3 throws exactly 40 balls with phosphor on, so 40% is the game's shipped worst case rather than a hypothetical. Because the swarm arrives as timed bursts, the measured peak is sixteen balls at once rather than forty, so the real figure sits well below it. Note that the cycles-per-frame convention used here (2²³ cycles/second ÷ 60) is the community reading of the manual's "8 MHz virtual CPU," not a figure the manual states directly.
 
 ### Deliberate divergences from the 1972 hardware
 
