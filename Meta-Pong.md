@@ -114,7 +114,7 @@ The completion checkpoint records the game as finished. Pressing start from then
 |---|---|---|---|
 | **Denial** | Exact arcade replica after the opening reveal: 8-zone paddle returning 7 distinct angles, three-tier speed-up at the 4th and 12th volley, race to 11 — opened by COM spotting the player the points they carried out of the Intro. | *(none — matches original hardware)* | Player wins → Anger. COM wins → back to attract, same act resumes without the Intro. |
 | **Anger** | Shared "intercept incoming ball(s)" microgame across three escalating tests (1 ball → 3 staggered balls → 40-ball swarm), reconfigured rather than rebuilt each time. **44 balls, 44 points, no race** — every ball is thrown, then the higher score wins; a tie goes to COM. | DUM | Player wins → Bargaining. COM wins → full 3-test sequence restarts. |
-| **Bargaining** | Player makes 3 pre-match choices (paddle-position select + button confirm), then plays to 11 under the chosen rules (sudden death replaces race-to-11 if selected). Needs the most custom code of any act. | SKR | Player wins → Depression. COM wins → redo choices. |
+| **Bargaining** | Player makes 3 pre-match choices (paddle-position select + button confirm), then plays to 11 under the chosen rules (the third choice replaces race-to-11 with either sudden death or a two-minute clock). Needs the most custom code of any act. | SKR | Player wins → Depression. COM wins → redo choices. |
 | **Depression** | Deliberately player-favoring: first to 5 wins for the player, first to 11 for COM (asymmetric). Ball randomly uses one of two easy-to-hit behaviors per serve. | WHR | Player reaches 5 → COM's realization dialogue plays (gameplay continues scorelessly in background) → Acceptance. COM reaches 11 first → loop. |
 | **Acceptance** | Played straight — fair race to 11, no modifiers, minimal dialogue. | PLR *(until win)* | Player wins → creates custom name (becomes permanent completion badge). COM wins → loop. |
 
@@ -183,22 +183,25 @@ That makes the swarm **all-or-nothing per burst**: read where it is going, get t
 - Palette: BG green (`3`), both paddles yellow (`10`), score/nickname bright green (`11`), ball white (`7`).
 - Nickname this act: **SKR**.
 - A head start selected below changes the score only. COM's skill is fixed and does not respond to it.
+- A longer paddle does **not** cost travel. The dead zone at each end is its own axis, so the long paddle covers the same band of field as the default one.
 
 **Highest code cost of any act:** unlike Denial and Anger, Bargaining carries a pre-match choice system that exists nowhere else in the game. This is a deliberate exception to the engine-footprint priority.
 
 **Pre-match choice sequence** — three sequential selections. The two options are drawn on opposite halves of the playfield; the player moves their paddle up or down to highlight one and presses a button to confirm. The three choice pairs are fixed.
 
-1. **Favors player:** longer player paddle, *or* slower COM paddle.
-2. **Favors COM:** COM's points count as 3 each, *or* player spots COM a 10-point head start.
-3. **Serve rule:** sudden death (the next point decides the match), *or* COM serves every point — **the ball travels toward the player on every serve**, overriding the hardware rule that it goes to whoever missed. The player can never make COM run down a serve, which is the advantage scoring normally earns them.
+1. **Favors player:** longer player paddle — 16 px collidable behind 14 drawn, against a 6 px default sprite, and the one paddle advantage in the game that is meant to be seen — *or* slower COM paddle, cut to 1 px per frame against his 2.5 default, which is slower than the ball crosses the field at the two faster tiers.
+2. **Favors COM:** COM's points count as 3 each, *or* player spots COM a 5-point head start.
+3. **Match length:** sudden death — **whoever scores the next point wins**, which erases whatever COM was given in choice 2 — *or* a **two-minute clock**, after which whoever leads takes the act and a tie goes to COM. The clock is the option that leaves choice 2 meaning something, so the pair is a real fork: stake everything on one point, or play out a deficit.
 
 **Sequence triggers / outcomes**
 
-- Match plays to 11 under the selected rules (sudden death replaces race-to-11).
+- Match plays to 11 under the selected rules (choice 3 replaces race-to-11 with sudden death or a two-minute clock).
 - COM wins → back to attract; start returns to the three-choice screen.
 - Player wins → transitions to Depression.
 
 **Win/lose criteria** — race to 11 by default, modified by the selected choices.
+
+*Cut at M14:* choice 3's second option was originally "COM serves every point," forcing every serve toward the player and overriding the hardware rule that the ball goes to whoever missed. It was removed because it is a penalty rather than a bargain — no reasonable player wants a serve disadvantage for its own sake — and because it left choice 2 inert under either option. The two-minute clock replaced it, and the `com_serves_every_point` axis was deleted with it.
 
 #### Depression
 
@@ -353,7 +356,7 @@ During the match:
 
 Resolution:
 
-- Open trigger: Game event — "score reaches 11, or sudden death is active and the deciding point is scored." Two variants:
+- Open trigger: Game event — "score reaches 11, or the deciding point is scored under sudden death, or the two-minute clock expires." Two variants:
   - Player wins → win message → transitions to Depression.
   - COM wins → COM-wins message → back to attract; the three choices are redone on return.
 
@@ -493,14 +496,14 @@ class pong {
 }
 
 class cfg {
-  +paddle_height, paddle_pad, paddle_catch
+  +paddle_height, paddle_dead, paddle_pad, paddle_catch
   +paddle_accel, paddle_max_speed
   +ball_count, ball_mode, ball_mode_pool
   +speed_tier_pin
-  +win_score, sudden_death
+  +win_score, sudden_death, time_limit
   +scoring_model, scoring_enabled
   +score_multiplier_com, initial_score_com
-  +com_serves_every_point, serve_random, serve_model
+  +serve_random, serve_model
   +ai_enabled, ai_whiff
   +palette, phosphor_mode, nickname
   +cli_rate
@@ -702,17 +705,18 @@ On entering `level` from `attract`, `level_index` is set to one past the last **
 
 | Axis | Field | Default | Example use |
 |---|---|---|---|
-| Paddle size | `paddle_height` `{com,player}` — the **collidable** height, and what the eight zones divide | `{6,8}` | The player's paddle is two pixels taller than COM's. Bargaining: longer still |
+| Paddle size | `paddle_height` `{com,player}` — the **collidable** height, and what the eight zones divide | `{6,8}` | The player's paddle is two pixels taller than COM's. Bargaining: 16 if the long paddle is chosen |
+| Paddle travel | `paddle_dead` `{com,player}` — pixels of dead zone at each end of the field, which set the paddle's `miny` and `maxy` | `{6,8}` | Derived from paddle height until M14, so a taller paddle silently lost reach at both ends. Separating them lets Bargaining's 16 px paddle keep the default coverage band |
 | Paddle sprite | `paddle_draw` `{com,player}` — drawn height, centred on the collidable one | `{6,6}` | The player's advantage is invisible: 8 px of paddle behind a 6 px sprite |
 | Paddle reach | `paddle_pad` `{com,player}` — pixels of **invisible** collision added to each end | `{0,2}` | The player's standing advantage; longer rallies leave room for dialogue |
 | Late save | `paddle_catch` `{com,player}` — pixels past the face within which a paddle sweeping onto an already-passed ball still takes the hit | `{0,3}` | The player's second advantage; recovers the overlap case segment collision drops |
-| Paddle motion | `paddle_accel`, `paddle_max_speed` `{com,player}` | `{0.08,0.3}`, `{2.5,3}` | Anger: faster paddles. Bargaining: slower COM paddle |
+| Paddle motion | `paddle_accel`, `paddle_max_speed` `{com,player}` | `{0.08,0.3}`, `{2.5,3}` | Anger: faster paddles. Bargaining: COM cut to `0.03`/`1` if the slow-COM choice is taken |
 | Ball count | `ball_count` — how many balls the act **opens** with | `1` | Anger: `0`, because its balls arrive by launch rather than existing at match start |
 | Ball behavior | `ball_mode` (`replica`/`slow_fast`/`homing`), `ball_mode_pool` | `replica`, none | Depression: pool of both, one drawn per serve |
 | Ball speed | `speed_tier_pin` (`0` = climb normally) | `0` | Anger: pinned to tier 3 |
-| Win condition | `win_score` `{com,player}`, `sudden_death` | `{11,11}`, `false` | Depression: `{11,5}`. Bargaining: sudden death. Anger: `{45,45}` — deliberately unreachable against a 44-point ceiling, because Anger tallies rather than races |
-| Scoring | `scoring_model` (`rally`/`intercept`), `score_multiplier_com`, `initial_score_com`, `scoring_enabled` | `rally`, `1`, `0`, `true` | Anger: `intercept` — a paddle contact resolves the point. Bargaining: 3× COM points, 10-point head start. Depression: scoring off during the closing dialogue |
-| Serve | `com_serves_every_point`, `serve_random` | `false`, `false` | Bargaining choice 3. `serve_random` picks a side per serve instead of sending the ball to whoever missed — the Intro only |
+| Win condition | `win_score` `{com,player}`, `sudden_death`, `time_limit` | `{11,11}`, `false`, `0` | Depression: `{11,5}`. Bargaining choice 3 takes one of the two: under `sudden_death` the **scorer of the next point wins** — not whoever then leads, which would make a head start unwinnable — and `time_limit` is frames of match clock, after which the leader takes the act and a tie goes to COM. Anger: `{45,45}` — deliberately unreachable against a 44-point ceiling, because Anger tallies rather than races |
+| Scoring | `scoring_model` (`rally`/`intercept`), `score_multiplier_com`, `initial_score_com`, `scoring_enabled` | `rally`, `1`, `0`, `true` | Anger: `intercept` — a paddle contact resolves the point. Bargaining: 3× COM points, or a 5-point head start. Depression: scoring off during the closing dialogue |
+| Serve | `serve_random` | `false` | Picks a side per serve instead of sending the ball to whoever missed — the Intro only. `com_serves_every_point` sat here until M14 and was deleted along with Bargaining's serve rule |
 | Serve model | `serve_model` (`replica`/`launch`) | `replica` | Anger: `launch` — a scored ball is marked **spent** instead of re-served, so it keeps flying and is removed only when it leaves the field; balls enter only through a launch at COM's paddle face. The launch *schedule* is not an axis: it varies per test rather than per act, so Anger's stage machine owns it |
 | AI | `ai_enabled`, `ai_whiff` | `true`, `0.05` | The Intro stage switches it **off** for its own duration and back on at its close — the unmanned opening is the exception, so the default is a live COM. Depression closing: off |
 | Rendering | `palette`, `nickname`, `phosphor_mode` | `1`, none, `true` | Per-act colors and labels |
@@ -815,7 +819,7 @@ Implemented as a flat lookup — 7 vertical values × 3 horizontal values. **No 
 
 **The Intro is the other exception.** Its first serve always goes to the player, and every serve after it picks a side at random (`serve_random`). Without this the opening breaks: COM's paddle is dead, so a ball that sails past him counts as *his* miss and the hardware rule serves it straight back at him — the player can take the whole opening without ever touching the ball, and a coin flip decides whether they get to play at all before COM speaks. Random serves also make the opening losable, which is what makes the carried score a real result. Denial clears the flag at the handover.
 
-**The other exception to the direction rule:** Bargaining's third choice can set `com_serves_every_point`, which forces the serve toward the **player** every time, overriding the hardware behavior so the player can never make COM run down a serve. Everywhere else the rule is absolute.
+**There is no exception to the direction rule.** Bargaining's third choice offered `com_serves_every_point` until M14, forcing every serve toward the player; both the option and the axis were cut. The rule now holds everywhere, and reintroducing an override is a design decision to be taken here first.
 
 #### Collision
 
@@ -955,14 +959,19 @@ decompressed length, then two bytes of compressed length. `0x8000 - 0x4300 = 15,
 well and English does not. Trimming the engine buys dialogue at well under one for one.
 
 
-| Resource | Ceiling | Notes |
-|---|---|---|
-| Code tokens | **8,192** | A whole string counts as **1 token**, so dialogue is nearly free here |
-| Characters | **65,535** | **This is the real constraint on dialogue volume** — every line of COM's script spends against it directly, and so does every character of engine code |
-| **Compressed code** | **15,616 bytes** | **The binding constraint.** Enforced on `.p8.png` / `.p8.rom`, which is the BBS format and therefore the release build. **Measured at M13 close, 2026-08-04: 12,968 bytes, 83.0% used**, up from 11,801 (75.6%) at M12. **2,648 bytes remain** for Bargaining, Depression, Acceptance and every real line of COM's script — and Anger's placeholders will be replaced by longer prose, so the slope is steeper than the figure suggests |
-| Sprites | 256 | The spritesheet is used as the phosphor frame buffer, not for art |
-| SFX / music | 64 / 64 | |
-| CPU | **139,810 cycles per frame** at 60 fps | |
+**Every budget is measured at every milestone close, not just the one that has frightened somebody.** That rule exists because of M14: compressed size had been tracked since M12 and was comfortable, while the token count sat unmeasured at 94.4% and the cart went **over the token ceiling mid-milestone and refused to load**. A budget that is not measured is not comfortable, it is unknown.
+
+| Resource | Ceiling | Measured at M14 close, 2026-08-17 | Notes |
+|---|---|---|---|
+| **Code tokens** | **8,192** | **8,085 — 98.7%, 107 left** | **The binding constraint.** 7,729 (94.4%) at M13, and never measured until it broke. Enforced on **every** format, `.p8` included, so unlike compressed size there is no build that escapes it. A whole string counts as **1 token**, so dialogue is nearly free here — the pressure is entirely code. See #70 |
+| Compressed code | 15,616 bytes | 13,552 — 86.8%, 2,064 left | 12,968 (83.0%) at M13, 11,801 (75.6%) at M12. Real, but no longer the budget that runs out first. Enforced on `.p8.png` / `.p8.rom`, which is the BBS format and therefore the release build |
+| Characters | 65,535 | 43,474 — 66.3% | **Actively misleading.** It read as roomy on the day compressed size passed 76%, and roomy again on the day tokens ran out. Still the ceiling for a plain `.p8` |
+| Sprites | 256 | — | The spritesheet is used as the phosphor frame buffer, not for art |
+| SFX / music | 64 / 64 | 3 / 0 | |
+| Map | 128 × 32 (+128 × 32 shared) | unused | |
+| CPU | **139,810 cycles per frame** at 60 fps | 40% worst case | |
+
+**How each is read.** `INFO()` prints code size, tokens and compressed size together from inside PICO-8, which is the quickest check with a human at the keyboard. Headlessly: compressed size comes from the `.p8.rom` header described above; tokens are reported by `pico8 -x` **only when the cart is over the limit**, so reading the figure while still under it means padding a copy with a known token count and subtracting — 300 statements of `zz=1` is 900 tokens.
 
 **Measured frame cost:**
 
